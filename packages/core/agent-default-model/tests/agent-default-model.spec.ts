@@ -36,6 +36,35 @@ it('uses the named catalog model while its provider is available and keeps a con
   expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider: 'custom', model: 'chosen' })
 })
 
+it('uses the platform default model ID across catalog updates', async () => {
+  const ctx = new Context()
+  onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(LlmRuntime)
+  const provider = 'opc-benlai-ai'
+  const initial = { provider: 'deepseek-official', model: 'deepseek-flash' }
+  await liveConfig(ctx, DefaultModel, { ...initial, preferred: { provider } })
+  let defaultId = 'platform-auto'
+  class Adapter extends LlmAdapter {
+    override async listModels() {
+      return ['platform-flash', 'platform-auto'].map(id => ({
+        provider, id, name: 'Same display name', isDefault: id === defaultId,
+      }))
+    }
+
+    override async *stream(_options: GenerateOptions): AsyncIterable<StreamChunk> {
+      yield* []
+    }
+  }
+  ctx.llm.registerAdapter([provider], new Adapter())
+  await vi.waitFor(() => expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: defaultId }))
+  defaultId = 'platform-flash'
+  ctx.emit('llm/models-updated', provider)
+  await vi.waitFor(() => expect(ctx.agentDefaultModel.currentSelection()).toEqual({ provider, model: defaultId }))
+  defaultId = ''
+  ctx.emit('llm/models-updated', provider)
+  await vi.waitFor(() => expect(ctx.agentDefaultModel.currentSelection()).toEqual(initial))
+})
+
 it('reads complete selections from volatile config and clears omitted reasoning effort', async () => {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())

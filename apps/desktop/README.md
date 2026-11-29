@@ -12,6 +12,10 @@ Desktop runs the Harness workspace in a native application. This reference cover
 
 The OPC fork ships `dsh-plugin-opc` with the Desktop Host and enables it when creating a Desktop profile. The plugin is available on first launch without downloading it. Existing profiles keep their saved bundle selection.
 
+WorkOPC uses the Platform OPC default model after enterprise sign-in when the user has no saved model selection. macOS and Windows both seed Codex UI, billion-context, and Skills Manager with the same initial settings. The default theme is Codex Light with flat glass, Skills Manager appears in the sidebar and Settings, and the enabled Benlai Workbench stays above More.
+
+Uninstalling a preinstalled feature bundle removes it from the Desktop profile. The application retains its signed offline copy for an explicit reinstall, and an upgrade does not select it again. Opening an older conversation with eligible user text and no title derives a title from its first prompt.
+
 ## Table of Contents
 
 - [Application overview](#application-overview)

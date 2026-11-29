@@ -87,7 +87,8 @@ export function prepareRuntimePatches(
   }
   mkdirSync(join(projectRoot, 'patches'), { recursive: true })
   for (const entry of selected) writeFileSync(join(projectRoot, entry.path), entry.bytes)
-  const minimumReleaseAgeExclude = source.minimumReleaseAgeExclude?.filter(spec => spec.startsWith(`${OPC_DESKTOP_BUNDLE}@`)) ?? []
+  const minimumReleaseAgeExclude = source.minimumReleaseAgeExclude?.filter(spec =>
+    spec.startsWith(`${OPC_DESKTOP_BUNDLE}@`) || spec === '@michengai/dsh-codex-ui@2.4.9' || spec === 'billion-context@0.1.217') ?? []
   writeFileSync(targetPath, yaml.dump({
     ...target,
     overrides: { ...target.overrides, ...overrides },

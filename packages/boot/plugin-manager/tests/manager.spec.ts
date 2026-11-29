@@ -1447,6 +1447,25 @@ it.each(OPTIONAL_BUNDLES)('offers %s switched off and never removable', async (o
   expect(await manager.removeBundle(offered)).toMatchObject({ changed: false, application: 'failed' })
 })
 
+it('uninstalls an application preset bundle from its profile and permits reinstalling it', async () => {
+  const { manager, profile, dir } = await fixture()
+  const runtimeAnchor = join(profile.home, 'desktop-runtime.json')
+  writeFileSync(runtimeAnchor, JSON.stringify({ dependencies: { extra: '1.0.0' } }))
+  Object.assign(profile, { runtimeAnchor, removableBundled: ['extra'] })
+  const manifest = readProfileManifest('test', dir)
+  delete manifest.dependencies?.extra
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+
+  expect((await manager.listBundles()).find(row => row.name === 'extra')).toMatchObject({ removable: true })
+  expect(await manager.removeBundle('extra')).toMatchObject({ changed: true, application: 'applied' })
+  expect(readProfileManifest('test', dir).dsh?.profile?.removedBundled).toEqual(['extra'])
+  expect((await manager.listBundles()).find(row => row.name === 'extra')).toMatchObject({
+    installed: false, enabled: false, optional: true, listedByDefault: false, removable: false,
+  })
+  expect(await manager.setBundleEnabled('extra', true)).toMatchObject({ application: 'applied' })
+  expect(readProfileManifest('test', dir).dsh?.profile?.removedBundled).toEqual([])
+})
+
 it('removes a selected bundle no dependency holds by deselecting it without pnpm', async () => {
   const { manager, dir } = await fixture()
   const manifest = readProfileManifest('test', dir)

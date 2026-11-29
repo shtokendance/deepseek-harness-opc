@@ -535,12 +535,14 @@ export class PluginManager extends TypertRemoteService {
     const runtimeVersion = getDshRuntimeVersion()
     for (const name of names) {
       const installed = dependencies.includes(name)
-      const optional = OPTIONAL_BUNDLES.includes(name)
+      const applicationPreset = this.profile.removableBundled?.includes(name) === true
+      const removedPreset = applicationPreset && manifest.dsh?.profile?.removedBundled?.includes(name) === true && !installed
+      const optional = OPTIONAL_BUNDLES.includes(name) || removedPreset
       const enabled = selected.includes(name)
       const runtimeShipped = Object.hasOwn(runtimeDependencies, name)
       const shipped = runtimeShipped || Object.hasOwn(installation.dependencies ?? {}, name)
       const offered = catalog.get(name)
-      const official = optional || offered !== undefined
+      const official = OPTIONAL_BUNDLES.includes(name) || offered !== undefined
       let target: Pick<BundleInfo, 'installTarget'> = {}
       let targetError: ManagementError | undefined
       if (offered !== undefined) {
@@ -560,8 +562,8 @@ export class PluginManager extends TypertRemoteService {
         continue
       }
       // Installation-owned copies remain protected even if a profile also declares their names.
-      const owned = installed && !shipped
-      const removable = owned || (enabled && !installed && !shipped)
+      const owned = installed && (!shipped || applicationPreset)
+      const removable = owned || (enabled && !installed && !shipped) || (applicationPreset && !removedPreset)
       const sourceOf = (packageName?: string): { source?: string } =>
         owned ? { source: dependencySpec(name, recorded[name] as string, this.profile.dir, packageName) } : {}
       const readOnlyReason = this.protectsManager(name) ? 'management-required' as const : undefined
@@ -584,6 +586,7 @@ export class PluginManager extends TypertRemoteService {
           ? undefined
           : 'dsh.bundle.listedByDefault must be a boolean'
         if (typeof listedByDefault === 'boolean') listing = { listedByDefault }
+        if (applicationPreset) listing = { listedByDefault: !removedPreset }
         const compatibility = evaluatePluginCompatibility(info, exemptions)
         if (compatibility !== undefined && !compatibility.exempted) throw new ManagementFailure('incompatible-version', [incompatiblePlugin(compatibility)])
         const dir = resolveBundleDir('dsh', name, this.profile.installAnchor, this.profile.dir)
@@ -1174,8 +1177,9 @@ export class PluginManager extends TypertRemoteService {
           throw new ManagementFailure('stop-profile')
         }
         const contributions = bundle.error === undefined ? this.bundleRows(name) : []
-        if (bundle.enabled) {
-          await this.selectBundle(name, false)
+        const removePreset = this.profile.removableBundled?.includes(name) === true
+        if (bundle.enabled || removePreset) {
+          await this.selectBundle(name, false, removePreset)
           Object.assign(result, await this.reload())
         }
         if ([...this.ctx.loader.entries()].some(entry => entry.fiber?.uid != null
@@ -1285,10 +1289,10 @@ export class PluginManager extends TypertRemoteService {
     }
   }
 
-  private async selectBundle(name: string, enabled: boolean): Promise<void> {
+  private async selectBundle(name: string, enabled: boolean, removePreset = false): Promise<void> {
     const manifest = readProfileManifest('dsh', this.profile.dir)
     const previous = bundleSelection(manifest)
-    if (enabled || !previous.includes(name)) {
+    if (enabled || (!removePreset && !previous.includes(name))) {
       const metadata = bundleManifest(name, this.profile.dir, this.profile.installAnchor)
       if (metadata === undefined) throw new ManagementFailure('not-bundle')
       if (enabled) {
@@ -1302,8 +1306,14 @@ export class PluginManager extends TypertRemoteService {
       if (this.protectsManager(name)) throw new ManagementFailure('management-required')
     }
     const bundles = enabled ? [...previous, ...previous.includes(name) ? [] : [name]] : previous.filter(item => item !== name)
-    if (JSON.stringify(previous) === JSON.stringify(bundles)) return
-    manifest.dsh = { ...manifest.dsh, profile: { ...manifest.dsh?.profile, bundles } }
+    const previousRemoved = manifest.dsh?.profile?.removedBundled ?? []
+    const removedBundled = removePreset ? [...new Set([...previousRemoved, name])]
+      : enabled ? previousRemoved.filter(item => item !== name) : previousRemoved
+    if (JSON.stringify(previous) === JSON.stringify(bundles) && JSON.stringify(previousRemoved) === JSON.stringify(removedBundled)) return
+    manifest.dsh = { ...manifest.dsh, profile: {
+      ...manifest.dsh?.profile, bundles,
+      ...removePreset || removedBundled !== previousRemoved && previousRemoved.length > 0 ? { removedBundled } : {},
+    } }
     await saveManifest(this.profile.dir, manifest)
     if (enabled) this.protectsManager(name)
   }

@@ -1,7 +1,7 @@
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 import type { ContextFormed } from '@deepseek-ai/dsh-llm'
 import { Context } from '@deepseek-ai/cordis'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import SessionStore, { Session, type SessionId, SessionSeq } from '@deepseek-ai/dsh-session'
 import AgentRegistry from '@deepseek-ai/dsh-agent'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
@@ -82,6 +82,27 @@ describe('SessionTitleService', () => {
     })
     expect(session.deriveMessages()).toHaveLength(1)
     expect(session.surface.nodes).toEqual([message.seq])
+  })
+
+  it('repairs a stored session opened without a title event', async () => {
+    const ctx = new Context()
+    onTestFinished(() => ctx.fiber.dispose())
+    await ctx.plugin(SessionStore)
+    await ctx.plugin(SessionProjectionRegistry)
+    await ctx.plugin(AgentRegistry)
+    const stored = Session.create(brandString<SessionId>('stored-untitled'))
+    const message = stored.append('user/message', createUserMessage({
+      content: [{ type: 'text', text: '整理周会记录' }],
+      source: { kind: 'user' },
+    }), { surfaceOp: 'append' })
+    await ctx.plugin(SessionTitleService, CONFIG)
+    onTestFinished(ctx.sessions.enter(stored))
+    ctx.sessions.announce(stored)
+
+    await settleTitles()
+    expect(ctx.sessionTitle.get(stored)).toMatchObject({
+      title: '整理周会记录', messageSeqs: [message.seq], source: { kind: 'fallback' },
+    })
   })
 
   it('derives a fallback title from the direct prompt instead of injected context', async () => {

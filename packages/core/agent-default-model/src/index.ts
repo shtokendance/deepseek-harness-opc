@@ -26,7 +26,7 @@ export interface PreferredModel {
   /** Registered provider route that must be available before the entry is used. */
   provider: string
   /** Catalog display name; leading, trailing, and repeated whitespace are ignored. */
-  name: string
+  name?: string
 }
 
 /** Default model selection supplied by plugin configuration. */
@@ -82,7 +82,7 @@ export class AgentDefaultModelConfig extends Service {
     const preferred = config.preferred
     if (preferred === undefined) return
     ownerContext.inject(['llm'], (ctx) => {
-      const wanted = normalizeName(preferred.name)
+      const wanted = preferred.name === undefined ? undefined : normalizeName(preferred.name)
       // A catalog read outliving a newer request must not publish; every request takes the next revision.
       let revision = 0
       const resolve = (): void => {
@@ -93,7 +93,7 @@ export class AgentDefaultModelConfig extends Service {
         }
         const current = ++revision
         void ctx.llm.listModels(preferred.provider).then(
-          models => models.find(model => normalizeName(model.name) === wanted)?.id,
+          models => models.find(model => wanted === undefined ? model.isDefault === true : normalizeName(model.name) === wanted)?.id,
           () => undefined,
         ).then((model) => {
           if (current !== revision || model === this.preferredModel) return

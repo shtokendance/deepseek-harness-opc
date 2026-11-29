@@ -83,7 +83,7 @@ export interface PreferredModel {
   /** Registered provider route that must be available before the entry is used. */
   provider: string
   /** Catalog display name; leading, trailing, and repeated whitespace are ignored. */
-  name: string
+  name?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-agent-default-model -->

@@ -1,6 +1,7 @@
 /** Launch the Desktop profile through the Web application and report its URL to Electron. */
 
 import { delimiter, join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
 import type { PluginOperationRunId } from '@deepseek-ai/dsh-plugin-manager/diagnostic'
 import { formatFatalDiagnostic } from './fatal-diagnostic.ts'
@@ -39,6 +40,7 @@ async function main(): Promise<void> {
     if (process.connected) process.disconnect()
     return
   }
+  process.env.WORKOPC_DESKTOP_PROFILE = '1'
   const runtimeDir = process.argv[2] as string
   const projectDir = process.argv[3] as string
   // Set before the launch-environment snapshot and profile evaluation; empty means the payload sits beside the runtime directory.
@@ -47,10 +49,14 @@ async function main(): Promise<void> {
   const runtimeAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'package.json')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
   reportSkippedBundles('dsh', profile)
+  const defaultsFile = join(projectDir, 'desktop-bundled-defaults.json')
+  const removableBundled = ['dsh-plugin-opc', ...(existsSync(defaultsFile)
+    ? JSON.parse(readFileSync(defaultsFile, 'utf8')) as string[]
+    : [])]
   const application = runProfile({
     environment: loadLayeredEnv('dsh'),
     profile: 'desktop',
-    resolvedProfile: { profile, installAnchor, runtimeAnchor, bundleDefaults: workopcBundleDefaults },
+    resolvedProfile: { profile, installAnchor, runtimeAnchor, removableBundled, bundleDefaults: workopcBundleDefaults },
     patchFiles: [],
     args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
     ...(process.argv[5] === undefined ? {} : {

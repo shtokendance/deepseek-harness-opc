@@ -42,6 +42,8 @@ export const DEFAULT_DESKTOP_BUNDLES = [
   'dsh-browser-cdp',
   '@deepseek-ai/dsh-cua-bundle',
   '@michengai/dsh-skills-manager',
+  '@michengai/dsh-codex-ui',
+  'billion-context',
 ] as const
 
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
@@ -199,13 +201,13 @@ export function createPluginProfile(projectDir: string): void {
     const manifestPath = join(projectDir, 'package.json')
     if (existsSync(manifestPath)) {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
-        dsh?: { profile?: { bundles?: string[] } }
+        dsh?: { profile?: { bundles?: string[]; removedBundled?: string[] } }
       }
       const bundles = manifest.dsh?.profile?.bundles
       if (Array.isArray(bundles)) {
         let changed = false
         for (const name of pending) {
-          if (!bundles.includes(name)) {
+          if (!bundles.includes(name) && !manifest.dsh?.profile?.removedBundled?.includes(name)) {
             bundles.push(name)
             changed = true
           }
