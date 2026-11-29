@@ -28,7 +28,7 @@ it('applies the WorkOPC defaults to participating bundles and lets the user over
   expect(rows().map(row => row.id)).toEqual(['agent-default-model', 'agent-preset-registry', 'dsh-browser-cdp'])
   expect(configOf('agent-default-model')).toEqual({
     provider: 'deepseek-official', model: 'deepseek-flash',
-    preferred: { provider: 'opc-benlai-ai', name: 'Benlai/DeepSeek-V4.1-Flash（全局推荐）' },
+    preferred: { provider: 'opc-benlai-ai' },
   })
   expect(configOf('agent-preset-registry')).toEqual({ default: 'ptc' })
   expect(configOf('dsh-browser-cdp')).toEqual({ cdpMode: 'local' })

@@ -243,6 +243,7 @@ export interface ResolvedProfileRuntime {
   installAnchor: string
   /** Manifest declaring runtime dependencies shipped by the application and its dsh installation. */
   runtimeAnchor?: string
+  removableBundled?: ProfileContext['removableBundled']
   bundleDefaults?: ProfileContext['bundleDefaults']
 }
 
@@ -333,6 +334,7 @@ export async function runProfile(options: RunProfileOptions): Promise<{ ctx: Con
       dir: composed.profile.dir, patchPath: composed.profile.patchPath,
       installAnchor: options.resolvedProfile?.installAnchor ?? INSTALL_ANCHOR,
       ...(options.resolvedProfile?.runtimeAnchor === undefined ? {} : { runtimeAnchor: options.resolvedProfile.runtimeAnchor }),
+      ...(options.resolvedProfile?.removableBundled === undefined ? {} : { removableBundled: options.resolvedProfile.removableBundled }),
       ...(options.resolvedProfile?.bundleDefaults === undefined ? {} : { bundleDefaults: options.resolvedProfile.bundleDefaults }),
       startedBundles: composed.profile.layers.map(layer => layer.packageName),
       cwd: process.cwd(), home: resolveDshHome(),

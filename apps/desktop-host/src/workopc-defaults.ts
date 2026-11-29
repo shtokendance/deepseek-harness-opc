@@ -7,7 +7,6 @@
 import type { ProfileContext } from '@deepseek-ai/dsh-app-boot'
 
 /** Model id the Benlai platform labels as its global recommendation. */
-export const BENLAI_RECOMMENDED_MODEL_NAME = 'Benlai/DeepSeek-V4.1-Flash（全局推荐）'
 
 /** Provider route carrying the Benlai platform catalog. */
 export const BENLAI_PROVIDER_ID = 'opc-benlai-ai'
@@ -27,8 +26,7 @@ export const workopcBundleDefaults: NonNullable<ProfileContext['bundleDefaults']
     config: {
       provider: 'deepseek-official',
       model: 'deepseek-flash',
-      // Resolved by display name because the platform assigns model ids at sign-in.
-      preferred: { provider: BENLAI_PROVIDER_ID, name: BENLAI_RECOMMENDED_MODEL_NAME },
+      preferred: { provider: BENLAI_PROVIDER_ID },
     },
   }],
   '@deepseek-ai/dsh-web-app': [{ id: 'agent-preset-registry', config: { default: WORKOPC_DEFAULT_PRESET } }],

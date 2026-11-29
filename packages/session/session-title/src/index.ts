@@ -359,6 +359,18 @@ export class SessionTitleService extends Service {
       this.onMainRequest(options)
       return next()
     }, { global: true, prepend: true })
+    ctx.on('session/created', (session) => {
+      if (session.seq === 0) return
+      this.defer(async () => {
+        if (this.ownerFiber.state === FiberState.LOADING) await this.ownerFiber.await()
+        if (!this.serviceActive() || this.ctx.sessions.get(session.id) !== session) return
+        try {
+          await this.ensureFallback(session)
+        } catch (error: unknown) {
+          if (this.serviceActive()) ctx.logger.warn(`session "${session.id}": fallback title update failed: ${String(error)}`)
+        }
+      })
+    })
     ctx.on('session/disposed', (session) => {
       const state = this.work.get(session)
       if (state === undefined) return

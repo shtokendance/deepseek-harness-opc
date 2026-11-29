@@ -1,0 +1,25 @@
+diff --git a/lib/client.js b/lib/client.js
+--- a/lib/client.js
++++ b/lib/client.js
+@@ -3752,9 +3752,10 @@
+ 		}
+ 		function computeSnapshot() {
+ 			const rawTheme = safeGetItem$1(STORAGE_KEYS.themeOption);
+-			const themeOption = rawTheme && VALID_THEMES.includes(rawTheme) ? rawTheme : "stock";
++			const themeOption = rawTheme && VALID_THEMES.includes(rawTheme) ? rawTheme : globalThis.__WORKOPC_OWNED_LAUNCHER__ === true ? "codex-light" : "stock";
+ 			const glassEnabled = safeGetItem$1(STORAGE_KEYS.glassEnabled) !== "false";
+-			const glassMode = safeGetItem$1(STORAGE_KEYS.glassMode) === "compat" ? "compat" : "mica";
++			const rawMode = safeGetItem$1(STORAGE_KEYS.glassMode);
++			const glassMode = rawMode === "compat" || (rawMode === null && globalThis.__WORKOPC_OWNED_LAUNCHER__ === true) ? "compat" : "mica";
+ 			const rawPreset = safeGetItem$1(STORAGE_KEYS.glassPreset);
+ 			const glassPreset = rawPreset === "clear" || rawPreset === "frosted" ? rawPreset : "standard";
+ 			const glassGlow = safeGetItem$1(STORAGE_KEYS.glassGlow) === "true";
+@@ -12431,7 +12432,7 @@
+ 		* 始终常驻的入口；Claude Style 搜索是直接操作，放在面板导航前。
+ 		* 'dsh-claude-style.search' 源自 dsh-claude-style packages/client/src/features/search/search-trigger.ts (SEARCH_PANEL_ID)。
+ 		*/
+-		const FIXED_PANEL_IDS = ["dsh-claude-style.search", "plugins"];
++		const FIXED_PANEL_IDS = ["dsh-claude-style.search", "plugins", ...globalThis.__WORKOPC_OWNED_LAUNCHER__ === true ? ["opc-workbench"] : []];
+ 		const SIDEBAR_LAYOUT_KEY = "michengai.codex-ui.sidebar-layout.v1";
+ 		const isStringArray$1 = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
+ 		/** 解析持久化内容；格式不符时返回 undefined，由调用方回退默认布局。 */

@@ -42,7 +42,13 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const repository = resolve(import.meta.dirname, '../../..')
   const before = readFileSync(join(repository, 'pnpm-lock.yaml'))
   const plan = prepareRuntimePatches(project, repository)
-  expect(plan.patches.map(entry => entry.spec)).toEqual(['@earendil-works/pi-ai@1.3.0', 'node-pty@1.2.0-beta.15'])
+  expect(plan.patches.map(entry => entry.spec).sort()).toEqual([
+    '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.9', '@michengai/dsh-skills-manager@1.5.5',
+    'dsh-plugin-opc@0.1.76', 'node-pty@1.2.0-beta.15',
+  ])
+  expect(yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8'))).toMatchObject({
+    minimumReleaseAgeExclude: expect.arrayContaining(['@michengai/dsh-codex-ui@2.4.9', 'billion-context@0.1.217', 'dsh-plugin-opc@0.1.76']),
+  })
   expect(plan.workspaceOnly).toHaveLength(10)
   expect(plan.workspaceOnly).toContain('@botiverse/oar')
   expect(plan.workspaceOnly).toContain('lexical')

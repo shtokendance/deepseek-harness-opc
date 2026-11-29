@@ -81,6 +81,7 @@ export interface DshBundleManifest {
 export interface DshProfileManifest {
   /** Ordered bundle layer list, using installed package names. */
   bundles?: string[]
+  removedBundled?: string[]
 }
 
 /** Client module declaration read by client-modules and the client build. */

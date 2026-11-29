@@ -1,0 +1,12 @@
+diff --git a/lib/core.js b/lib/core.js
+--- a/lib/core.js
++++ b/lib/core.js
+@@ -1926,7 +1926,7 @@
+     disabledSkills[root.key] = [];
+     enabledSkills[root.key] = [];
+   }
+-  return { version: 1, sources, disabledSkills, enabledSkills, entryLocation: "settings", sidebarEntry: false, categories: /* @__PURE__ */ Object.create(null), categoryMembers: /* @__PURE__ */ Object.create(null), categoryOrder: /* @__PURE__ */ Object.create(null), customNotes: /* @__PURE__ */ Object.create(null) };
++  return { version: 1, sources, disabledSkills, enabledSkills, entryLocation: process.env.WORKOPC_DESKTOP_PROFILE === "1" ? "both" : "settings", sidebarEntry: process.env.WORKOPC_DESKTOP_PROFILE === "1", categories: /* @__PURE__ */ Object.create(null), categoryMembers: /* @__PURE__ */ Object.create(null), categoryOrder: /* @__PURE__ */ Object.create(null), customNotes: /* @__PURE__ */ Object.create(null) };
+ }
+ function validStateSkillName(name) {
+   return validDiscoveryName(name);
