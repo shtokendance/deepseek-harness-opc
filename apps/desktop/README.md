@@ -14,6 +14,8 @@ The OPC fork ships `dsh-plugin-opc` with the Desktop Host and enables it when cr
 
 WorkOPC uses the Platform OPC default model after enterprise sign-in when the user has no saved model selection. macOS and Windows both seed Codex UI, billion-context, and Skills Manager with the same initial settings. The default theme is Codex Light with flat glass, Skills Manager appears in the sidebar and Settings, and the enabled Benlai Workbench stays above More.
 
+WorkOPC preinstalls Univer Office on macOS and Windows. Automatic live previews and conversation review cards are enabled until the user changes either setting.
+
 Uninstalling a preinstalled feature bundle removes it from the Desktop profile. The application retains its signed offline copy for an explicit reinstall, and an upgrade does not select it again. Opening an older conversation with eligible user text and no title derives a title from its first prompt.
 
 ## Table of Contents

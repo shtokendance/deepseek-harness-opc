@@ -48,7 +48,7 @@ describe('desktop external plugin profile', () => {
     await manager.applyRelease()
     const profile = manager.paths.profile
     const initialManifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8'))
-    expect(initialManifest.dsh.profile.bundles.slice(-10)).toEqual([
+    expect(initialManifest.dsh.profile.bundles.slice(-11)).toEqual([
       'dsh-plugin-opc',
       'dshmarket',
       'dsh-connect-workbuddy',
@@ -59,6 +59,7 @@ describe('desktop external plugin profile', () => {
       '@michengai/dsh-skills-manager',
       '@michengai/dsh-codex-ui',
       'billion-context',
+      'dsh-univer-office',
     ])
     seedPlugin(manager)
     const name = '@deepseek-ai/dsh-web-app'
@@ -378,6 +379,7 @@ describe('desktop link-backend projections', () => {
       '@michengai/dsh-skills-manager',
       '@michengai/dsh-codex-ui',
       'billion-context',
+      'dsh-univer-office',
     ])
     const seeded = JSON.parse(readFileSync(join(profile, 'desktop-bundled-defaults.json'), 'utf8')) as string[]
     expect(seeded).toEqual([
@@ -390,14 +392,16 @@ describe('desktop link-backend projections', () => {
       '@michengai/dsh-skills-manager',
       '@michengai/dsh-codex-ui',
       'billion-context',
+      'dsh-univer-office',
     ])
 
-    manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter(name => name !== 'dsh-free-search')
+    manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter(name => name !== 'dsh-free-search' && name !== 'dsh-univer-office')
     writeFileSync(join(profile, 'package.json'), JSON.stringify(manifest))
     await manager.applyRelease()
     const afterManualDisable = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
       dsh: { profile: { bundles: string[] } }
     }
     expect(afterManualDisable.dsh.profile.bundles).not.toContain('dsh-free-search')
+    expect(afterManualDisable.dsh.profile.bundles).not.toContain('dsh-univer-office')
   })
 })
