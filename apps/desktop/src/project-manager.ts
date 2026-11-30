@@ -44,6 +44,7 @@ export const DEFAULT_DESKTOP_BUNDLES = [
   '@michengai/dsh-skills-manager',
   '@michengai/dsh-codex-ui',
   'billion-context',
+  'dsh-univer-office',
 ] as const
 
 const WORKSPACE_SETTINGS = 'nodeLinker: hoisted\nautoInstallPeers: false\n'
