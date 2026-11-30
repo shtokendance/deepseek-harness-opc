@@ -676,9 +676,7 @@
    block for position:fixed descendants (pickers/modals), shrinking them. */
 .composerHero {
   align-self: center;
-  /* figma 75:8208 drew 12 between all three rows; the workspace row now sits
-     8 above the card (its margin-top restores 12 under the hero chrome). */
-  gap: 8px;
+  --dsh-composer-stack-gap: 8px;
   /* Foot inside the centered box floats the stack a bit above true center. */
   padding-bottom: 32px;
   /* Card cap + both clearances: the hero input card lands at exactly the same
@@ -687,12 +685,33 @@
   z-index: 1;
 }
 
+.composerControls {
+  display: contents;
+}
+
+/* In the hero, input overlays start above the workspace and preset controls.
+   The wrapper owns the top edge and the input card still owns the width. */
+.composerHero > .composerControls {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsh-composer-stack-gap);
+  margin-top: 4px;
+  --dsh-composer-overlay-card-position: static;
+  --dsh-composer-overlay-inline-inset: var(--dsh-composer-side-clearance);
+  --dsh-composer-overlay-max-width: var(--dsh-composer-card-max-width);
+}
+
+/* Tall translucent menus can cover the hero heading while the controls stay visible. */
+.composerHero:has(> .composerControls :global([data-composer-overlay] [data-menu-material])) > :global([data-conversation-hero-heading]) {
+  visibility: hidden;
+}
+
 .heroWorkspaceRow {
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  margin-top: 4px;
   /* figma drew px 8; left nudged +12 so the chip's folder glyph lines up
      closer to the card's inner controls below; right keeps the trailing
      preset seat off the card edge. */

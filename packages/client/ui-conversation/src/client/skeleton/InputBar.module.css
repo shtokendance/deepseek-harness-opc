@@ -53,7 +53,7 @@
 
 .card {
   box-sizing: border-box;
-  position: relative; /* overlay anchor positioning context */
+  position: var(--dsh-composer-overlay-card-position, relative);
   display: flex;
   flex-direction: column;
   /* figma Input 75:8208: 12px between the text area and the button row; the
@@ -95,6 +95,7 @@
    workspace picker rather than a live composer. Keeping the complete stroke
    inside the rounded box prevents clipped corner pixels from reading heavier. */
 .cardWorkspaceTrigger {
+  position: relative;
   --dsw-elevation-stroke-color: transparent;
   cursor: pointer;
 }
@@ -131,11 +132,20 @@
   padding: 10px 12px 0;
 }
 
-/* Floating overlay anchor (menu / popupSelect shell): entries position
-   themselves against the card (bottom: 100% + gap); closed entries render null. */
-.overlayAnchor {
+/* In the hero the containing block wraps the workspace row and card. Its
+   inline inset gives the anchor the same available width as the input root. */
+.overlayPosition {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0 var(--dsh-composer-overlay-inline-inset, 0px) auto;
+  display: flex;
+  justify-content: center;
+  height: 0;
+}
+
+.overlayAnchor {
+  position: relative;
+  width: 100%;
+  max-width: var(--dsh-composer-overlay-max-width, none);
   height: 0;
 }
 

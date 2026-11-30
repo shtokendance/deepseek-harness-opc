@@ -160,6 +160,8 @@ Two independent Escape presses in the focused Chat or Composer stop its current 
 
 ### Control geometry
 
+On the new-session screen, input suggestion and command menus open above the workspace and agent preset controls. The heading keeps its space and is hidden while a menu is open. In an active conversation, these menus open above the input card. Both placements align the menu with the card edges.
+
 The attachment and send controls share a 32px diameter and the toolbar center line in both the initial composer and the docked composer.
 
 The task panel keeps its heading and task text on one column, using equal leading slots without changing the icon artwork.

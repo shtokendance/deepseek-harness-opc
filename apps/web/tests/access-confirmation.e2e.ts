@@ -112,12 +112,13 @@ describe('web e2e: experimental Auto and Full access confirmation', () => {
 
     const slashPickerBox = await slashPicker.boundingBox()
     const composerBox = await page.locator('[data-composer-card]').first().boundingBox()
+    const workspaceRow = await page.getByRole('button', { name: '选择工作区', exact: true }).locator('..').boundingBox()
     expect(slashPickerBox).not.toBeNull()
     expect(composerBox).not.toBeNull()
     expect(slashPickerBox!.width).toBeGreaterThanOrEqual(220)
     expect(slashPickerBox!.width).toBeCloseTo(composerBox!.width)
     expect(slashPickerBox!.x).toBeCloseTo(composerBox!.x)
-    expect(Math.abs(composerBox!.y - slashPickerBox!.y - slashPickerBox!.height - 4)).toBeLessThan(1)
+    expect(Math.abs(workspaceRow!.y - slashPickerBox!.y - slashPickerBox!.height - 4)).toBeLessThan(1)
 
     await slashPicker.getByRole('option', { name: '自动审查 EXP' }).click()
     const slashDialog = page.getByRole('dialog', { name: '确认启用自动审查（实验）？' })
