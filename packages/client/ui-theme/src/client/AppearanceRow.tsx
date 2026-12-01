@@ -51,7 +51,10 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
             type="button"
             className={clsx(css.themeCube, preference === id && css.selected)}
             aria-pressed={preference === id}
-            onClick={() => { setTheme(id) }}
+            onClick={(event) => {
+              setTheme(id)
+              event.currentTarget.ownerDocument.dispatchEvent(new Event('dsh:native-appearance-selected'))
+            }}
           >
             <Icon />
             {t(labelKey)}

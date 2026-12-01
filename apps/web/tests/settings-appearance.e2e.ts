@@ -286,3 +286,53 @@ it('shares settings card materials and control sizes in both palettes', async ()
     await dialog.getByRole('button', { name: '取消', exact: true }).click()
   }
 })
+
+it('hands off between Codex UI palettes and native WorkOPC appearance', async () => {
+  const codexUiDir = fileURLToPath(new URL('../../desktop-host/node_modules/@michengai/dsh-codex-ui/', import.meta.url))
+  const scaffold = await launchWebScaffold({ profile: { packages: [{ dir: codexUiDir, enabled: true }] } })
+  onTestFinished(() => scaffold.close())
+  const browser = await chromium.launch()
+  onTestFinished(() => browser.close())
+  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, locale: ZH_BROWSER_LOCALE, colorScheme: 'dark' })
+  await page.addInitScript(() => { Object.assign(globalThis, { __WORKOPC_OWNED_LAUNCHER__: true }) })
+  const select = (name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' }).click()
+  const scheme = () => page.evaluate(() => ({
+    source: document.documentElement.dataset.dsThemeSource,
+    dark: document.body.hasAttribute('data-ds-dark-theme'),
+    custom: document.body.style.getPropertyValue('--dsw-alias-bg-base') !== '',
+  }))
+
+  await page.goto(scaffold.authenticatedUrl)
+  await select('设置')
+  await select('Codex UI')
+  const codexLight = page.getByRole('button', { name: /^Codex 亮色/ })
+  await expect.poll(() => codexLight.getAttribute('aria-pressed')).toBe('true')
+  await select(/^Codex 暗色/)
+  await expect.poll(scheme).toEqual({ source: 'dark', dark: true, custom: true })
+
+  await select('通用设置')
+  await select('浅色')
+  await expect.poll(scheme).toEqual({ source: 'light', dark: false, custom: false })
+  await select('Codex UI')
+  const stock = page.getByRole('button', { name: /^官方默认/ })
+  await expect.poll(() => stock.getAttribute('aria-pressed')).toBe('true')
+
+  await codexLight.click()
+  await expect.poll(scheme).toEqual({ source: 'light', dark: false, custom: true })
+  await select('通用设置')
+  await select('深色')
+  await expect.poll(scheme).toEqual({ source: 'dark', dark: true, custom: false })
+  await select('Codex UI')
+  await codexLight.click()
+  await select('通用设置')
+  await select('跟随系统')
+  await expect.poll(scheme).toEqual({ source: 'system', dark: true, custom: false })
+  await page.emulateMedia({ colorScheme: 'light' })
+  await expect.poll(scheme).toEqual({ source: 'system', dark: false, custom: false })
+
+  await page.reload()
+  await select('设置')
+  await select('Codex UI')
+  await expect.poll(() => stock.getAttribute('aria-pressed')).toBe('true')
+  await expect.poll(scheme).toEqual({ source: 'system', dark: false, custom: false })
+})
