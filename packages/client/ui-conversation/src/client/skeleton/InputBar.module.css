@@ -53,7 +53,7 @@
 
 .card {
   box-sizing: border-box;
-  position: var(--dsh-composer-overlay-card-position, relative);
+  position: relative;
   display: flex;
   flex-direction: column;
   /* figma Input 75:8208: 12px between the text area and the button row; the
@@ -132,20 +132,23 @@
   padding: 10px 12px 0;
 }
 
-/* In the hero the containing block wraps the workspace row and card. Its
-   inline inset gives the anchor the same available width as the input root. */
 .overlayPosition {
-  position: absolute;
-  inset: 0 var(--dsh-composer-overlay-inline-inset, 0px) auto;
   display: flex;
   justify-content: center;
+  width: 100%;
   height: 0;
+}
+
+.hero .overlayPosition {
+  position: absolute;
+  inset: 0 var(--dsh-composer-side-clearance) auto;
+  width: auto;
 }
 
 .overlayAnchor {
   position: relative;
   width: 100%;
-  max-width: var(--dsh-composer-overlay-max-width, none);
+  max-width: var(--dsh-composer-card-max-width);
   height: 0;
 }
 

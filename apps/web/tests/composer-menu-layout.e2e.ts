@@ -17,9 +17,11 @@ afterAll(async () => {
 })
 
 it.each([
-  { platform: 'win32', deviceScaleFactor: 1.25 },
-  { platform: 'darwin', deviceScaleFactor: 2 },
-])('keeps composer menus above the workspace controls on $platform', async ({ platform, deviceScaleFactor }) => {
+  { platform: 'win32', deviceScaleFactor: 1.25, positionedCard: false },
+  { platform: 'darwin', deviceScaleFactor: 2, positionedCard: false },
+  { platform: 'win32', deviceScaleFactor: 1.25, positionedCard: true },
+  { platform: 'darwin', deviceScaleFactor: 2, positionedCard: true },
+])('keeps composer menus above the workspace controls on $platform with positionedCard=$positionedCard', async ({ platform, deviceScaleFactor, positionedCard }) => {
   const page = await browser.newPage({ locale: ZH_BROWSER_LOCALE, viewport: { width: 1200, height: 800 }, deviceScaleFactor })
   onTestFinished(() => page.close())
   onTestFailed(() => saveFailureShot(page, `composer-menu-layout-${platform}`))
@@ -32,6 +34,10 @@ it.each([
       document.documentElement.style.setProperty('--dsh-windows-titlebar-height', '40px')
     }
   }, platform)
+
+  if (positionedCard) {
+    await page.addStyleTag({ content: 'html [data-composer-card] { position: relative; isolation: isolate }' })
+  }
 
   const composer = page.locator('[data-composer-card]')
   const input = composer.locator('[data-composer-input]')
