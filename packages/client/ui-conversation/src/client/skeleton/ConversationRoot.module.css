@@ -697,9 +697,6 @@
   flex-direction: column;
   gap: var(--dsh-composer-stack-gap);
   margin-top: 4px;
-  --dsh-composer-overlay-card-position: static;
-  --dsh-composer-overlay-inline-inset: var(--dsh-composer-side-clearance);
-  --dsh-composer-overlay-max-width: var(--dsh-composer-card-max-width);
 }
 
 /* Tall translucent menus can cover the hero heading while the controls stay visible. */

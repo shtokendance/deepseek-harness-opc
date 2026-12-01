@@ -333,7 +333,6 @@ export const InputBar = memo(function InputBar({
     if (!editable || editor === null || e.button !== 0 || e.defaultPrevented) return
     const target = e.target
     if (!(target instanceof Element) || !e.currentTarget.contains(target)) return
-    if (target.closest('[data-composer-overlay]') !== null) return
     if (scrollRef.current?.contains(target)) return
     const control = target.closest('button, a, input, select, textarea, [role="button"], [contenteditable], [tabindex]')
     if (control !== null && control !== e.currentTarget && e.currentTarget.contains(control)) return
@@ -450,6 +449,11 @@ export const InputBar = memo(function InputBar({
           {notice.text}
         </div>
       )}
+      {sessionId !== undefined && (
+        <div className={css.overlayPosition}>
+          <div className={css.overlayAnchor} data-composer-overlay>{renderSlot('conversation.input.overlay', {})}</div>
+        </div>
+      )}
       {/* Trigger clicks land on the card, not the editor: the toolbar row's
           disabled controls swallow clicks otherwise (the CSS state disarms
           their pointer events), so the WHOLE capsule is the pick target.
@@ -464,11 +468,6 @@ export const InputBar = memo(function InputBar({
         onPointerDown={workspaceTrigger ? (e) => { e.stopPropagation() } : undefined}
         onMouseDown={onCardMouseDown}
       >
-        {sessionId !== undefined && (
-          <div className={css.overlayPosition}>
-            <div className={css.overlayAnchor} data-composer-overlay>{renderSlot('conversation.input.overlay', {})}</div>
-          </div>
-        )}
         {accessory !== undefined && <div className={css.accessory}>{accessory}</div>}
         {renderSlot('conversation.input.attachments', {
           attachments,
