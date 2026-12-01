@@ -1,5 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { createReadStream, mkdirSync, statSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
+import https from 'node:https'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -151,6 +153,46 @@ async function ensureRelease(baseUrl, token, args, existingList) {
   return created
 }
 
+const UPLOAD_TIMEOUT_MS = 30 * 60 * 1000
+const UPLOAD_MAX_ATTEMPTS = 3
+
+function streamUploadOnce(url, token, size, filePath) {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const parsed = new URL(url)
+    const transport = parsed.protocol === 'https:' ? https : http
+    const req = transport.request(parsed, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(size),
+      },
+      timeout: UPLOAD_TIMEOUT_MS,
+    }, (res) => {
+      const chunks = []
+      res.on('data', (chunk) => chunks.push(chunk))
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8')
+        try {
+          resolvePromise({ status: res.statusCode || 0, json: JSON.parse(text) })
+        } catch {
+          rejectPromise(new Error(`Upload returned non-JSON (${res.statusCode}): ${text.slice(0, 300)}`))
+        }
+      })
+    })
+    req.on('timeout', () => {
+      req.destroy(new Error(`Upload timed out after ${UPLOAD_TIMEOUT_MS / 1000}s`))
+    })
+    req.on('error', rejectPromise)
+    const stream = createReadStream(filePath)
+    stream.on('error', (err) => {
+      req.destroy(err)
+      rejectPromise(err)
+    })
+    stream.pipe(req)
+  })
+}
+
 async function uploadArtifact(baseUrl, token, releaseId, target, kind, filePath, signed, notarized) {
   const name = basename(filePath)
   const size = statSync(filePath).size
@@ -163,22 +205,24 @@ async function uploadArtifact(baseUrl, token, releaseId, target, kind, filePath,
   if (kind) params.set('kind', kind)
   const url = `${baseUrl}/admin/api/workopc/releases/${releaseId}/artifacts?${params.toString()}`
   console.log(`Uploading ${name} (${size} bytes) -> ${target} (${kind || 'auto'})...`)
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/octet-stream',
-      'Content-Length': String(size),
-    },
-    body: createReadStream(filePath),
-    duplex: 'half',
-  })
-  const json = await res.json()
-  if (!res.ok || json.code !== 0) {
-    throw new Error(`Upload ${name} failed: ${json.message || res.status}`)
+  let lastError
+  for (let attempt = 1; attempt <= UPLOAD_MAX_ATTEMPTS; attempt++) {
+    try {
+      const { status, json } = await streamUploadOnce(url, token, size, filePath)
+      if (status < 200 || status >= 300 || json.code !== 0) {
+        throw new Error(`Upload ${name} failed: ${json.message || status}`)
+      }
+      console.log(`Uploaded ${name}: sha256=${json.data.sha256}`)
+      return json.data
+    } catch (err) {
+      lastError = err
+      if (attempt < UPLOAD_MAX_ATTEMPTS) {
+        const detail = err?.cause?.message || err?.code || err?.message || String(err)
+        console.warn(`Upload ${name} attempt ${attempt}/${UPLOAD_MAX_ATTEMPTS} failed (${detail}); retrying...`)
+      }
+    }
   }
-  console.log(`Uploaded ${name}: sha256=${json.data.sha256}`)
-  return json.data
+  throw lastError
 }
 
 function installerFilename(version, target) {
@@ -267,6 +311,7 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error(err.message || err)
+  console.error(err?.message || err)
+  if (err?.cause) console.error('Cause:', err.cause)
   process.exit(1)
 })
