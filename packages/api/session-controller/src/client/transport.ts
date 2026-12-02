@@ -1,7 +1,7 @@
 /** Session-specific adapters for Gateway-owned Remote stream lifecycles. */
 
 import type {} from '@deepseek-ai/dsh-api-session-controller/remote'
-import { RemoteError } from '@deepseek-ai/dsh-typert-protocol'
+import { RemoteError, remoteErrorOf } from '@deepseek-ai/dsh-typert-protocol'
 import {
   RemoteJournalStream,
   RemoteSnapshotStream,
@@ -109,6 +109,36 @@ export interface SessionEventStreamOptions {
   readonly failed: (error: unknown) => void
 }
 
+async function* openSessionControl(
+  remote: SessionRemotes,
+  signal: AbortSignal,
+): AsyncIterable<SessionControlFrame> {
+  let delay = 100
+  while (!signal.aborted) {
+    let opened = false
+    try {
+      for await (const frame of remote.session.control(signal)) {
+        opened = true
+        yield frame
+      }
+      return
+    } catch (error) {
+      if (opened || remoteErrorOf(error)?.code !== 'gateway/service-unavailable') throw error
+      signal.throwIfAborted()
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(finish, delay)
+        signal.addEventListener('abort', finish, { once: true })
+        function finish(): void {
+          clearTimeout(timer)
+          signal.removeEventListener('abort', finish)
+          resolve()
+        }
+      })
+      delay = Math.min(delay * 2, 2000)
+    }
+  }
+}
+
 /**
  * Create the Host-wide Session control snapshot stream.
  * @param remote - generated Session namespace and Gateway stream factory.
@@ -121,7 +151,7 @@ export function createSessionControlStream(
 ): SessionControlStream {
   const stream = remote.$stream<SessionControlFrame>({
     name: 'session control stream',
-    open: signal => remote.session.control(signal),
+    open: signal => openSessionControl(remote, signal),
     ended: accepted => accepted
       ? new RemoteStreamCarrierError('session control stream ended without a terminal result')
       : new Error('session control stream ended before its opening snapshot'),
