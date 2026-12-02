@@ -586,6 +586,11 @@ class ResolutionRouter {
     if (layer.kind === 'linked') return this.routeLinked(request, name, parent, resolution, flavor, cjs)
 
     const target = resolution.entries.get(name)
+    if (layer.active && target?.preferInstallation === true) {
+      const state = { route: { kind: 'interception' as const, entry: target, after: layer.after } }
+      if (memo) requests.set(request, state)
+      return state
+    }
     const candidates: string[] = []
     const localSearchPaths: string[] = []
     for (const searchPath of createRequire(parent).resolve.paths(name) as string[]) {
@@ -680,6 +685,7 @@ class ResolutionRouter {
     const name = barePackageName(request)
     const { layer } = parentRoutes
     if (name === undefined || layer.kind !== 'profile' || !layer.active || !resolution.localPackageNames.has(name)) return undefined
+    if (resolution.entries.get(name)?.preferInstallation === true) return undefined
     const state = { route: { kind: 'native' as const } }
     parentRoutes.requests.set(request, state)
     return state

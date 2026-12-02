@@ -22,6 +22,7 @@
  */
 
 import { createRequire } from 'node:module'
+import { gt, valid } from 'semver'
 import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, sep } from 'node:path'
 import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
@@ -129,6 +130,7 @@ export interface RuntimeResolutionEntry {
   readonly declarer: string
   /** Whether every profile or only the active profile receives this entry. */
   readonly scope: 'installation' | 'profile'
+  readonly preferInstallation?: true
 }
 
 /**
@@ -398,6 +400,10 @@ export async function createRuntimeResolution(
   const profilePackages: ReadonlyMap<string, string> = profile === undefined
     ? new Map<string, string>()
     : collectProfileScopePackages(profile, packageNames, profileDeclarers, profileVersions)
+  const opc = 'dsh-plugin-opc'
+  const bundledOpc = packageDirs.get(opc)
+  const preferBundledOpc = profile !== undefined && bundledOpc !== undefined
+    && workOpcBundleWinner(profile.dir, opc, bundledOpc)?.preferInstallation === true
   const linkedRoots = profile === undefined ? [] : linkedProfileRoots(profile, profilesDir)
   // The Promise return type is the pre-stable API; construction has no asynchronous step.
   return await Promise.resolve(new ProfileRuntimeResolution({ installAnchor, profileDir: profile?.dir, home }, {
@@ -409,6 +415,7 @@ export async function createRuntimeResolution(
       ...[...packageDirs].map(([name, packageDir]) => Object.freeze({
         name, packageDir, version: versions.get(name),
         declarer: declarers.get(name) as string, scope: 'installation' as const,
+        ...(name === opc && preferBundledOpc ? { preferInstallation: true as const } : {}),
       })),
       ...[...profilePackages].map(([name, packageDir]) => Object.freeze({
         name, packageDir, version: profileVersions.get(name),
@@ -653,12 +660,34 @@ export function resolveBundleDir(
 ): string {
   for (const anchor of [installAnchor, join(profileDir, 'package.json')]) {
     const dir = packageDirFromAnchor(anchor, packageName)
-    if (dir !== undefined) return dir
+    if (dir !== undefined) {
+      return anchor === installAnchor ? workOpcBundleWinner(profileDir, packageName, dir)?.dir ?? dir : dir
+    }
   }
   throw new Error(
     `${binName}: cannot resolve profile bundle ${JSON.stringify(packageName)} from the dsh installation or ${profileDir}; `
     + `run 'dsh plugin --profile ${basename(profileDir)} install' if its dependency is not installed`,
   )
+}
+
+function workOpcBundleWinner(
+  profileDir: string, packageName: string, bundledDir: string,
+): { dir: string; preferInstallation: boolean } | undefined {
+  if (process.env.WORKOPC_DESKTOP_PROFILE !== '1' || basename(profileDir) !== 'desktop' || packageName !== 'dsh-plugin-opc') {
+    return undefined
+  }
+  const localDir = join(profileDir, 'node_modules', packageName)
+  const localManifest = join(localDir, 'package.json')
+  if (!existsSync(localManifest)) return undefined
+  try {
+    const localVersion = valid(readPackageManifest(localManifest).version)
+    const bundledVersion = valid(readPackageManifest(join(bundledDir, 'package.json')).version)
+    if (localVersion === null || bundledVersion === null) return undefined
+    const preferInstallation = gt(bundledVersion, localVersion)
+    return { dir: preferInstallation ? bundledDir : localDir, preferInstallation }
+  } catch (_invalidManifest) {
+    return undefined
+  }
 }
 
 /**

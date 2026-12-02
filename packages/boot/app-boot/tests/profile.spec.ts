@@ -823,3 +823,41 @@ describe('removeLinkProjections', () => {
     expect(existsSync(join(profile, 'node_modules', 'my-plugin', 'package.json'))).toBe(true)
   })
 })
+
+it.each([
+  ['0.1.77', '0.1.78', '0.1.78'],
+  ['0.1.78', '0.1.78', '0.1.78'],
+  ['0.1.79', '0.1.78', '0.1.79'],
+  ['0.1.99', '0.1.100', '0.1.100'],
+])('keeps WorkOPC detail and runtime consistent with local %s and bundled %s', async (localVersion, bundledVersion, expectedVersion) => {
+  vi.stubEnv('WORKOPC_DESKTOP_PROFILE', '1')
+  onTestFinished(() => { vi.unstubAllEnvs() })
+  const name = 'dsh-plugin-opc'
+  const home = tmp()
+  const dir = resolveProfileDir('desktop', home)
+  const anchor = stageInstallation({ [name]: { patch: '[]\n' } })
+  initProfile(dir, [name])
+  const bundled = join(dirname(anchor), 'node_modules', name)
+  const local = join(dir, 'node_modules', name)
+  mkdirSync(local, { recursive: true })
+  for (const [directory, version] of [[bundled, bundledVersion], [local, localVersion]] as const) {
+    writeFileSync(join(directory, 'package.json'), JSON.stringify({
+      name, version, main: 'index.js', dsh: { bundle: { patch: './cordis.patch.yml' } },
+    }))
+    writeFileSync(join(directory, 'index.js'), `module.exports = ${JSON.stringify(version)}\n`)
+    writeFileSync(join(directory, 'cordis.patch.yml'), '[]\n')
+  }
+  const profile = loadProfileDirectory('dsh', dir, anchor)
+  const parent = join(dir, 'entry.cjs')
+  const registration = installRuntimeInterception(await createRuntimeResolution({ installAnchor: anchor, profile, home }))
+  try {
+    const detailDir = resolveBundleDir('dsh', name, anchor, dir)
+    expect(createRequire(parent)(name)).toBe(expectedVersion)
+    expect(profile.layers[0]?.packageDir).toBe(detailDir)
+    expect(registration.packageDir(name, pathToFileURL(parent).href)).toBe(detailDir)
+    expect(JSON.parse(readFileSync(join(detailDir, 'package.json'), 'utf8')).version).toBe(expectedVersion)
+    expect(JSON.parse(readFileSync(join(local, 'package.json'), 'utf8')).version).toBe(localVersion)
+  } finally {
+    registration.dispose()
+  }
+})
