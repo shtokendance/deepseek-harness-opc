@@ -8,7 +8,7 @@ import { ok, type RemoteMock } from '@deepseek-ai/dsh-remote-mock'
 import { createClientTest, type TestClient, webApp } from '@deepseek-ai/dsh-client-test-runtime/src/assembly/index.ts'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
-import { isTypertOwnedValue } from '@deepseek-ai/dsh-typert-protocol'
+import { isTypertOwnedValue, RemoteError } from '@deepseek-ai/dsh-typert-protocol'
 import { afterEach, describe, expect, vi, type MockInstance } from 'vitest'
 import { ClientSessions } from '../src/client/sessions/service.ts'
 import type { SessionListValue } from '../src/types.ts'
@@ -131,6 +131,32 @@ describe('Session Controller Client apply', () => {
       )
     })
   })
+
+  it('restores saved titles and receives new titles after the Host reloads the Session Controller', async ({ mock, start }) => {
+    const saved = sid('saved-during-reload')
+    const fresh = sid('created-after-reload')
+    mock.remote.session.list.mockResolvedValue(ok({ items: [saved, fresh].map(sessionId => ({
+      sessionId, updatedAt: 1, running: false, blank: false, agentAvailable: true,
+    })) }))
+    let opens = 0
+    mock.stream(CONTROL, (_args, stream) => {
+      if (++opens <= 2) {
+        stream.fail(new RemoteError('gateway/service-unavailable', 'Session Controller is reloading', { endpoint: CONTROL }))
+        return
+      }
+      stream.push({ type: 'baseline', value: { projections: { [saved]: { asOfSeq: 8, values: { title: 'Saved title' } } } } })
+    })
+
+    const { sessions } = await bench(start)
+    await vi.waitFor(() => {
+      expect(sessions.list.getSnapshot().byId[saved]?.title).toBe('Saved title')
+    }, { timeout: 5000 })
+    mock.streams.push(CONTROL, { type: 'projection', sessionId: fresh, seq: 4, changes: [{ key: 'title', val: 'New title' }] })
+    await vi.waitFor(() => {
+      expect(sessions.list.getSnapshot().byId[fresh]?.title).toBe('New title')
+    })
+    expect(opens).toBe(3)
+  }, COLD_BOOT_TIMEOUT_MS)
 
   it('materializes Host-addressed Agent scopes before the Session list arrives', async ({ mock, start }) => {
     const list = Promise.withResolvers<RemoteResult<SessionListValue>>()
