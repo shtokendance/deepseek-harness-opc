@@ -4,7 +4,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import yaml from 'js-yaml'
 import { valid } from 'semver'
-import { OPC_DESKTOP_BUNDLE } from '../src/project-manager.ts'
+import { DEFAULT_DESKTOP_BUNDLES } from '../src/project-manager.ts'
 import { DESKTOP_RUNTIME_DEPENDENCY_OVERRIDES, DESKTOP_RUNTIME_PATCHES, type DesktopRuntimePatch } from './runtime-patch-policy.ts'
 
 /** Expected patch bytes and package version for one independent installation. */
@@ -88,7 +88,7 @@ export function prepareRuntimePatches(
   mkdirSync(join(projectRoot, 'patches'), { recursive: true })
   for (const entry of selected) writeFileSync(join(projectRoot, entry.path), entry.bytes)
   const minimumReleaseAgeExclude = source.minimumReleaseAgeExclude?.filter(spec =>
-    spec.startsWith(`${OPC_DESKTOP_BUNDLE}@`) || spec === '@michengai/dsh-codex-ui@2.4.9' || spec === 'billion-context@0.1.217') ?? []
+    DEFAULT_DESKTOP_BUNDLES.some(name => spec.startsWith(`${name}@`))) ?? []
   writeFileSync(targetPath, yaml.dump({
     ...target,
     overrides: { ...target.overrides, ...overrides },
