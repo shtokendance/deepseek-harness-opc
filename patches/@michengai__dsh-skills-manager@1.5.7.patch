@@ -1,7 +1,8 @@
 diff --git a/lib/core.js b/lib/core.js
+index 976e041f5218245695d57e6c1ac56a1e52f33f15..b3d08aa477396e2c2ef807179a80ba608ccb8061 100644
 --- a/lib/core.js
 +++ b/lib/core.js
-@@ -1926,7 +1926,7 @@
+@@ -1948,7 +1948,7 @@ function defaultManagerState() {
      disabledSkills[root.key] = [];
      enabledSkills[root.key] = [];
    }
