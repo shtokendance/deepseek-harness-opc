@@ -28,7 +28,7 @@ export type {
   SessionTitleUserMessage,
   TitleProjection,
 } from './types.ts'
-import { displaySessionTitle, fallbackSessionTitle, normalizeSessionTitle } from './normalize.ts'
+import { fallbackSessionTitle, normalizeSessionTitle } from './normalize.ts'
 import type {
   SessionTitleEventData,
   SessionTitleModelIdentity,
@@ -274,7 +274,7 @@ export const titleProjectionDefinition = {
     : state),
   wire: {
     viewSchema: titleViewSchema,
-    view: state => state === null ? null : displaySessionTitle(state),
+    view: state => state,
   },
 } satisfies ProjectionDefinition<'title', string | null>
 
