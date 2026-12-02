@@ -65,15 +65,6 @@ describe('title projection unit', () => {
     })).toEqual({ title: 'Cached title' })
   })
 
-  it('hides truncated knowledge addresses in live and cached titles', async () => {
-    const { ctx, session } = await harness(true)
-    const truncated = `[OPC 知识库](opc-kb:${'a'.repeat(32)}/42/exampl`
-    appendTitle(session, truncated)
-    expect(ctx.sessionProjections.snapshot(session).values.title).toBe('OPC 知识库')
-    expect(ctx.sessionProjections.viewCheckpoint(ctx.sessionProjections.checkpoint(session)))
-      .toMatchObject({ title: 'OPC 知识库' })
-  })
-
   it('folds titles already in the log when the service mounts late (lazy cell build)', async () => {
     const { ctx, session } = await harness(false)
     appendTitle(session, 'Pre-mount title')

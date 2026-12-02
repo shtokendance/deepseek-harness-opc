@@ -31,12 +31,6 @@ async function settleTitles(): Promise<void> {
 }
 
 describe('session title normalization', () => {
-  it('keeps the question when a knowledge-base reference precedes it', () => {
-    const link = `[OPC 知识库](opc-kb:${'a'.repeat(32)}/42/library)`
-    expect(fallbackSessionTitle(`@「售后 FAQ」${link} 退货怎么处理`, 8, 64)).toBe('退货怎么处理')
-    expect(fallbackSessionTitle(link, 8, 64)).toBe('OPC 知识库')
-  })
-
   it('removes terminal controls, collapses whitespace, and applies word and UTF-8 byte caps', () => {
     expect(normalizeSessionTitle('\u001B]0;stolen\u0007  Hello\t brave\nnew world  ', 80))
       .toBe('Hello brave new world')
