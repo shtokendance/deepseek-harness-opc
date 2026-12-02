@@ -8,6 +8,8 @@ import type { OnboardingProgress, OnboardingSettings } from '../onboarding-setti
 import type { AccountSnapshot } from './AccountSection.tsx'
 import type { DesktopOnboardingState, OnboardingChange } from './onboarding-contract.ts'
 
+const DEFAULT_PROCESS = 'compact'
+
 function freshProgress(): OnboardingProgress {
   return { version: 1, step: 'welcome', purpose: null, process: null, completion: null, usage: 'compact', developerTools: false }
 }
@@ -119,7 +121,7 @@ export class DesktopOnboardingController {
     if (development && current.process === null) return false
     return this.save({
       ...current, step: 'done', completion: reason,
-      process: office ? 'compact' : reason === 'skipped' ? 'standard' : current.process,
+      process: office || reason === 'skipped' ? DEFAULT_PROCESS : current.process,
       usage: development ? 'detailed' : 'compact', developerTools: development,
     }, true)
   }
@@ -162,7 +164,8 @@ export class DesktopOnboardingController {
     this.derive()
     try {
       if (applyPreferences) {
-        const mode = next.process
+        const usesDefault = next.completion === 'skipped' || next.completion === 'api-key'
+        const mode = usesDefault ? this.chat.getSnapshot().value?.transcriptView ?? next.process : next.process
         const accepted = await this.chat.mutate([
           { op: 'set', path: ['transcriptView'], value: mode },
           { op: 'set', path: ['performanceUsage'], value: next.usage },
@@ -227,7 +230,7 @@ export class DesktopOnboardingController {
     if (done || this.saving || this.completing || this.draft !== undefined || unavailable || host.status !== 'ready' || this.chat.getSnapshot().status !== 'ready'
       || account?.status !== 'signed-out') return
     if (this.hasApiKey === true && this.error === null) {
-      void this.save({ ...progress, step: 'done', process: 'standard', usage: 'detailed', developerTools: true, completion: 'api-key' }, true)
+      void this.save({ ...progress, step: 'done', process: DEFAULT_PROCESS, usage: 'detailed', developerTools: true, completion: 'api-key' }, true)
     } else if (this.hasApiKey === undefined && !this.checkingKeys) {
       this.checkingKeys = true
       const generation = this.credentialGeneration

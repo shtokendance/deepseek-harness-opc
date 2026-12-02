@@ -24,15 +24,17 @@ function accountState(status?: 'credential-stored' | 'signed-out'): AccountSnaps
 async function harness(options: {
   status?: 'credential-stored' | 'signed-out'
   progress?: Partial<OnboardingProgress>
+  savedMode?: TranscriptViewMode | null
   keys?: () => Promise<boolean>
   omitNulls?: boolean
   writable?: boolean
   failRead?: () => boolean
   waitSettings?: Promise<void>
 } = {}) {
+  const { savedMode = 'compact' } = options
   const data: Record<string, unknown> = {
     [DESKTOP_ONBOARDING_NAMESPACE]: OnboardingSettingsSchema({ purpose: null, process: null, completion: null, ...options.progress }),
-    'ui-chat': { transcriptView: 'compact', performanceUsage: 'detailed' },
+    'ui-chat': { transcriptView: savedMode, performanceUsage: 'detailed' },
     'ui-settings': { enabled: false },
   }
   let revision = 0
@@ -203,11 +205,11 @@ describe('desktop onboarding lifecycle', () => {
   })
 
   it('applies API-key defaults once and does not rerun onboarding after a later account login', async () => {
-    const h = await harness({ status: 'signed-out', keys: async () => true })
+    const h = await harness({ status: 'signed-out', keys: async () => true, savedMode: null })
     await vi.waitFor(() => { expect(h.controller.state.getSnapshot().progress.step).toBe('done') })
-    expect(h.data['ui-chat']).toEqual({ transcriptView: 'standard', performanceUsage: 'detailed' })
+    expect(h.data['ui-chat']).toEqual({ transcriptView: 'compact', performanceUsage: 'detailed' })
     expect(h.data['ui-settings']).toEqual({ enabled: true })
-    expect(h.data[DESKTOP_ONBOARDING_NAMESPACE]).toMatchObject({ completion: 'api-key', process: 'standard', usage: 'detailed', developerTools: true })
+    expect(h.data[DESKTOP_ONBOARDING_NAMESPACE]).toMatchObject({ completion: 'api-key', process: 'compact', usage: 'detailed', developerTools: true })
     h.account.set(accountState('credential-stored'))
     h.controller.invalidateCredentials()
     expect(h.controller.state.getSnapshot().visible).toBe(false)
@@ -286,13 +288,13 @@ describe('desktop onboarding lifecycle', () => {
   })
 
   it.each([
-    ['purpose', 'standard'], ['credit', 'standard'], ['process', 'standard'],
-  ] as const)('applies the shared skip defaults from %s', async (step, process) => {
-    const h = await harness({ status: 'credential-stored', progress: { step, purpose: 'office', process: 'detailed' } })
+    ['purpose', null, 'compact'], ['credit', null, 'compact'], ['process', 'detailed', 'detailed'],
+  ] as const)('applies skip defaults from %s with saved mode %s', async (step, savedMode, mode) => {
+    const h = await harness({ status: 'credential-stored', progress: { step, purpose: 'office', process: 'detailed' }, savedMode })
     expect(await h.controller.complete('skipped')).toBe(true)
-    expect(h.data['ui-chat']).toEqual({ transcriptView: 'standard', performanceUsage: 'compact' })
+    expect(h.data['ui-chat']).toEqual({ transcriptView: mode, performanceUsage: 'compact' })
     expect(h.data['ui-settings']).toEqual({ enabled: false })
-    expect(h.data[DESKTOP_ONBOARDING_NAMESPACE]).toMatchObject({ step: 'done', completion: 'skipped', process, usage: 'compact', developerTools: false })
+    expect(h.data[DESKTOP_ONBOARDING_NAMESPACE]).toMatchObject({ step: 'done', completion: 'skipped', process: 'compact', usage: 'compact', developerTools: false })
   })
 
   it('records the preference defaults applied before onboarding completion', async () => {

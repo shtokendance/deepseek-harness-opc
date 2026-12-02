@@ -630,7 +630,7 @@ it('applies API-key defaults through the desktop slot and shared configuration o
   vi.stubGlobal('dshDesktop', {})
   const values: Record<string, object> = {
     'ui-settings-account': { version: 1, step: 'welcome', purpose: null, process: null, completion: null, usage: 'compact', developerTools: false },
-    'ui-chat': { transcriptView: 'compact', performanceUsage: 'detailed', linkOpening: 'sidebar' },
+    'ui-chat': { transcriptView: 'detailed', performanceUsage: 'detailed', linkOpening: 'sidebar' },
     'ui-settings': { enabled: false },
   }
   const schemas = { 'ui-settings-account': OnboardingConfig, 'ui-chat': ChatConfig, 'ui-settings': SettingsConfig }
@@ -652,7 +652,7 @@ it('applies API-key defaults through the desktop slot and shared configuration o
   await vi.waitFor(() => { expect(injected.hooks.onboarding.getSnapshot().progress.step).toBe('done') })
   expect(hasApiKey).toHaveBeenCalled()
   expect(values['ui-settings']).toEqual({ enabled: true })
-  expect(values['ui-chat']).toMatchObject({ transcriptView: 'standard' })
+  expect(values['ui-chat']).toMatchObject({ transcriptView: 'detailed' })
 }, 60_000)
 
 

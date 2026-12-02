@@ -21,7 +21,7 @@
   - text: px
   - button "More font settings"
   - text: Work details Choose how much detail to show for tool calls
-  - button "Standard"
+  - button "Compact"
   - text: When to Collapse Work Details Choose when to automatically collapse work details
   - button "On completion"
   - text: Replies After Collapse Choose which assistant replies stay visible when work details collapse

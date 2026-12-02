@@ -134,14 +134,14 @@ describe('TranscriptViewPolicy', () => {
     policy.dispose()
   })
 
-  it.each(['standard', 'detailed'] as const)('uses %s for missing preferences without writing a default', (defaultMode) => {
+  it.each(['compact', 'detailed'] as const)('uses %s for missing preferences without writing a default', (defaultMode) => {
     const host = stubConfigForm<ChatSettings>()
     const policy = new TranscriptViewPolicy(host.scope, defaultMode)
     expect(policy.mode.getSnapshot()).toBe(defaultMode)
     host.publish({ value: { linkOpening: 'sidebar', performanceUsage: 'detailed' } })
     expect(policy.mode.getSnapshot()).toBe(defaultMode)
-    host.publish({ value: { linkOpening: 'sidebar', transcriptView: 'compact', performanceUsage: 'detailed' } })
-    expect(policy.mode.getSnapshot()).toBe('compact')
+    host.publish({ value: { linkOpening: 'sidebar', transcriptView: 'standard', performanceUsage: 'detailed' } })
+    expect(policy.mode.getSnapshot()).toBe('standard')
     host.publish({ value: { linkOpening: 'sidebar', transcriptView: null, performanceUsage: 'detailed' } })
     expect(policy.mode.getSnapshot()).toBe(defaultMode)
     expect(host.set).not.toHaveBeenCalled()
