@@ -11,6 +11,20 @@ const CONTROL_CHARACTER = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]
 /** Directional and invisible controls that can make a displayed title deceptive. */
 const DIRECTIONAL_CONTROL = /[\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF]/gu
 
+// WorkOPC keeps this link in the prompt for scope validation. Older fallback
+// titles may end halfway through it because the title byte cap was applied first.
+const OPC_KNOWLEDGE_REFERENCE = /(?:@「(?:\\[\\[\]」]|[^\\\r\n」])*」)?\[OPC 知识库\]\(opc-kb:[a-f0-9]{1,32}(?:\/[^\s/()]*){0,2}(?:\)|$)/gu
+
+/**
+ * Derive display text from a prompt or an existing WorkOPC title.
+ * @param input - prompt or accepted title containing internal knowledge references.
+ * @returns user text without reference addresses, or a label for a reference-only input.
+ */
+export function displaySessionTitle(input: string): string {
+  const display = input.replace(OPC_KNOWLEDGE_REFERENCE, ' ')
+  return display === input ? input : display.replace(/\s+/gu, ' ').trim() || 'OPC 知识库'
+}
+
 /** Reject an invalid public text limit. */
 function assertPositiveInteger(name: string, value: number): void {
   if (!Number.isInteger(value) || value <= 0) {
@@ -69,6 +83,6 @@ export function normalizeSessionTitle(input: string, maxBytes: number): string {
  */
 export function fallbackSessionTitle(input: string, maxWords: number, maxBytes: number): string {
   assertPositiveInteger('maxWords', maxWords)
-  const words = cleanTitleText(input).split(' ').filter(Boolean).slice(0, maxWords)
+  const words = cleanTitleText(displaySessionTitle(input)).split(' ').filter(Boolean).slice(0, maxWords)
   return truncateTitleUtf8(words.join(' '), maxBytes).trimEnd()
 }
