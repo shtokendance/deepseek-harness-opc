@@ -244,7 +244,7 @@ function VersionList({ list, checkedAt, t, busy, onUpdate }: {
  * The Versions section of a registry bundle's page. It checks once when the page opens and folds the newer versions
  * behind a summary row.
  */
-function desktopRelaunch(): (() => Promise<void>) | undefined {
+export function desktopRelaunch(): (() => Promise<void>) | undefined {
   return (globalThis as { dshDesktop?: { relaunch?: () => Promise<void> } }).dshDesktop?.relaunch
 }
 
