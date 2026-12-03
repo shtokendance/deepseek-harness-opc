@@ -162,16 +162,41 @@ try {
 
     $exePath = Join-Path $artifactsDir "WorkOPC-$targetVersion-win-x64.exe"
     $blockmapPath = Join-Path $artifactsDir "WorkOPC-$targetVersion-win-x64.exe.blockmap"
+    $zipPath = "$exePath.zip"
     $updateYmlPath = Join-Path $artifactsDir 'win-unpacked\resources\app-update.yml'
 
     if (-not (Test-Path -LiteralPath $exePath)) { throw "Missing EXE artifact: $exePath" }
     if (-not (Test-Path -LiteralPath $blockmapPath)) { throw "Missing blockmap artifact: $blockmapPath" }
     if (-not (Test-Path -LiteralPath $updateYmlPath)) { throw "Missing app-update.yml: $updateYmlPath" }
 
+    Write-Host "==> Compressing Windows installer" -ForegroundColor Cyan
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zipTempPath = "$zipPath.tmp"
+    try {
+        $zipStream = [IO.File]::Open($zipTempPath, [IO.FileMode]::Create, [IO.FileAccess]::ReadWrite, [IO.FileShare]::None)
+        try {
+            $archive = [IO.Compression.ZipArchive]::new($zipStream, [IO.Compression.ZipArchiveMode]::Create)
+            try {
+                [IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                    $archive, $exePath, [IO.Path]::GetFileName($exePath), [IO.Compression.CompressionLevel]::Optimal
+                ) | Out-Null
+            } finally {
+                $archive.Dispose()
+            }
+        } finally {
+            $zipStream.Dispose()
+        }
+        Move-Item -LiteralPath $zipTempPath -Destination $zipPath -Force
+    } finally {
+        if (Test-Path -LiteralPath $zipTempPath) { Remove-Item -LiteralPath $zipTempPath -Force }
+    }
+
     Write-Host ""
     Write-Host "================ Build Summary ================" -ForegroundColor Green
     Write-Host "Version   : $targetVersion ($Channel) [tag: v$targetVersion]"
     Write-Host "EXE       : $exePath"
+    Write-Host "ZIP       : $zipPath"
     Write-Host "Blockmap  : $blockmapPath"
     Write-Host "UpdateYml : $updateYmlPath"
     Write-Host "Admin URL : https://aiwork.benlai.com/admin/workopc"
@@ -215,7 +240,7 @@ try {
             if ($Publish) {
                 $pubArgs += '--publish'
             }
-            $pubArgs += @($exePath, $blockmapPath)
+            $pubArgs += @($exePath, $blockmapPath, $zipPath)
 
             Invoke-Checked "Uploading Windows artifacts to WorkOPC Release Center" {
                 node @pubArgs
