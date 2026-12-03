@@ -1,8 +1,8 @@
 diff --git a/lib/index.js b/lib/index.js
-index fcaf2f5944c6ba9817e7abe32f539cabccfad092..51c30edd0faef4f3922c609cdf5f2225232ecc6e 100644
+index 6377cfe7fd3e37dc4cab2034c61aea1a3909915c..fa5e16f204dcfa834cce0e144dac2d3e0fb47235 100644
 --- a/lib/index.js
 +++ b/lib/index.js
-@@ -7720,6 +7720,7 @@ var BenlaiLlmAdapter = class extends LlmAdapter {
+@@ -8088,6 +8088,7 @@ var BenlaiLlmAdapter = class extends LlmAdapter {
        provider,
        id: entry.id,
        name: entry.name || entry.id,

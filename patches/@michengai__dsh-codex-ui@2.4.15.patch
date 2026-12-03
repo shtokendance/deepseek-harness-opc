@@ -1,8 +1,8 @@
 diff --git a/lib/client.js b/lib/client.js
-index ff6d8bb14de4c9c09cfeed719c1f0a606e7a7b16..890a289679d55017875d141c03cbf2418749263a 100644
+index 85e633926b83146ffc47d138f1ec68f38bee0862..4cd9ca43213ea9dd85c9f6cf1198db97090881f5 100644
 --- a/lib/client.js
 +++ b/lib/client.js
-@@ -3762,9 +3762,10 @@ html[data-dsh-glass] body:not([data-ds-dark-theme]) .dcu-section-card {
+@@ -3767,9 +3767,10 @@ html[data-dsh-glass] body:not([data-ds-dark-theme]) .dcu-section-card {
  		}
  		function computeSnapshot() {
  			const rawTheme = safeGetItem$1(STORAGE_KEYS.themeOption);
@@ -15,7 +15,7 @@ index ff6d8bb14de4c9c09cfeed719c1f0a606e7a7b16..890a289679d55017875d141c03cbf241
  			const rawPreset = safeGetItem$1(STORAGE_KEYS.glassPreset);
  			const glassPreset = rawPreset === "clear" || rawPreset === "frosted" ? rawPreset : "standard";
  			const glassGlow = safeGetItem$1(STORAGE_KEYS.glassGlow) === "true";
-@@ -4201,6 +4202,13 @@ html[data-dsh-glass] body:not([data-ds-dark-theme]) .dcu-section-card {
+@@ -4206,6 +4207,13 @@ html[data-dsh-glass] body:not([data-ds-dark-theme]) .dcu-section-card {
  				if (state.themeOption === "stock") return;
  				applyThemeToDocument(state.themeOption, void 0, false);
  			});
@@ -29,7 +29,7 @@ index ff6d8bb14de4c9c09cfeed719c1f0a606e7a7b16..890a289679d55017875d141c03cbf241
  			const unsubscribe = subscribeThemeSettings(() => {
  				if (disposed || !isThemeSubPluginEnabled()) return;
  				applyCurrentState();
-@@ -12683,7 +12691,7 @@ html[data-dcu-mobile-web] [data-shortcut-modal="settings"][role="dialog"] {
+@@ -12688,7 +12696,7 @@ html[data-dcu-mobile-web] [data-shortcut-modal="settings"][role="dialog"] {
  		* 始终常驻的入口；Claude Style 搜索是直接操作，放在面板导航前。
  		* 'dsh-claude-style.search' 源自 dsh-claude-style packages/client/src/features/search/search-trigger.ts (SEARCH_PANEL_ID)。
  		*/
