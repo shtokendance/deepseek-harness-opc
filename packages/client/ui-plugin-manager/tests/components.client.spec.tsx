@@ -3289,7 +3289,7 @@ describe('registry versions and updates', () => {
           installed: 'dsh-plugin-opc',
           restartRequired: true,
           restartReason: 'package-moved',
-          subject: { kind: 'registry', name: 'dsh-plugin-opc', selection: 'enabled' },
+          subject: { kind: 'registry', name: 'dsh-plugin-opc', selection: true },
         },
       })
       const installModal = dialog()
