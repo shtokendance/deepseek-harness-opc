@@ -3256,4 +3256,49 @@ describe('registry versions and updates', () => {
     expect(within(dialog()).getByText(en.updateLost)).toBeTruthy()
     expect([...dialog().querySelectorAll('li')].map(item => item.getAttribute('data-state'))).toEqual(['done', 'unknown'])
   })
+
+  it('opens a restart dialog instead of a toast when desktop relaunch is available', () => {
+    const relaunch = vi.fn().mockResolvedValue(undefined)
+    const prevDesktop = (globalThis as { dshDesktop?: unknown }).dshDesktop
+    ;(globalThis as { dshDesktop?: unknown }).dshDesktop = { relaunch }
+    try {
+      const { actions } = renderTab({ notice: { kind: 'restart', packageName: 'dsh-plugin-opc', reason: 'package-moved', seq: 1 } })
+      const restartModal = screen.getByRole('dialog', { name: en.restartDialogTitle })
+      expect(within(restartModal).getByText(en.restartNotice.replace('{reason}', en.restartReasonPackageMoved))).toBeTruthy()
+      expect(screen.queryByRole('alert')).toBeNull()
+      fireEvent.click(within(restartModal).getByRole('button', { name: en.restartLater }))
+      expect(actions.dismissNotice).toHaveBeenCalledOnce()
+      fireEvent.click(within(restartModal).getByRole('button', { name: en.restartNow }))
+      expect(relaunch).toHaveBeenCalledOnce()
+    } finally {
+      ;(globalThis as { dshDesktop?: unknown }).dshDesktop = prevDesktop
+    }
+  })
+
+  it('offers restartNow in InstallDialog when restart is required and no enable step remains', () => {
+    const relaunch = vi.fn().mockResolvedValue(undefined)
+    const prevDesktop = (globalThis as { dshDesktop?: unknown }).dshDesktop
+    ;(globalThis as { dshDesktop?: unknown }).dshDesktop = { relaunch }
+    try {
+      const { actions } = renderTab({
+        install: {
+          ...IDLE_INSTALL,
+          open: true,
+          spec: 'dsh-plugin-opc',
+          phase: 'done',
+          installed: 'dsh-plugin-opc',
+          restartRequired: true,
+          restartReason: 'package-moved',
+          subject: { kind: 'registry', name: 'dsh-plugin-opc', selection: 'enabled' },
+        },
+      })
+      const installModal = dialog()
+      fireEvent.click(within(installModal).getByRole('button', { name: en.restartNow }))
+      expect(relaunch).toHaveBeenCalledOnce()
+      fireEvent.click(within(installModal).getByRole('button', { name: en.installClose }))
+      expect(actions.closeInstall).toHaveBeenCalledOnce()
+    } finally {
+      ;(globalThis as { dshDesktop?: unknown }).dshDesktop = prevDesktop
+    }
+  })
 })

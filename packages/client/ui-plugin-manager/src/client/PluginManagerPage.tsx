@@ -37,7 +37,7 @@ import {
 import { managementText, noticeText, packageText, registryText, restartText, rowText, type Translate } from './presentation.ts'
 import type { PluginPackageRef, PluginRowRef, PluginsSubject } from './slot-contract.ts'
 import type { ConfigPageForm } from './slot-contract.ts'
-import { UpdateDialog, VersionSection } from './versions.tsx'
+import { desktopRelaunch, UpdateDialog, VersionSection } from './versions.tsx'
 import { BundleDetailSection } from './BundleDetailSection.tsx'
 import { ClientSyncNotice } from './ClientSyncNotice.tsx'
 import css from './PluginManagerPage.module.css'
@@ -1415,6 +1415,7 @@ function InstallDialog({
   // Another registry is worth offering only for a failure the Host laid at the one it asked.
   const changeable = phase === 'failed' && !approvable && install.failure?.failedAt === 'registry' && install.confirmed === undefined
   const subject = install.subject
+  const relaunch = desktopRelaunch()
   return (
     <Modal open={install.open} onClose={onClose} title={heading} headless className={css.installDialog as string}>
       <div className={css.wizard} data-install-phase={phase}>
@@ -1558,10 +1559,41 @@ function InstallDialog({
             ? null
             : install.installed !== null && install.subject?.selection === undefined
               ? <Button variant="primary" className={css.wide} disabled={install.enabling} aria-busy={install.enabling} onClick={onEnableNow}>{t('installEnableNow')}</Button>
-              : <Button variant="primary" className={css.wide} onClick={onClose}>{t('installClose')}</Button>}
+              : install.restartRequired && relaunch !== undefined
+                ? (
+                  <div className={css.wizardActions}>
+                    <Button variant="outline" className={css.footAction} onClick={onClose}>{t('installClose')}</Button>
+                    <Button variant="primary" className={css.footAction} onClick={() => { void relaunch() }}>{t('restartNow')}</Button>
+                  </div>
+                )
+                : <Button variant="primary" className={css.wide} onClick={onClose}>{t('installClose')}</Button>}
         </div>
       </div>
     </Modal>
+  )
+}
+
+function RestartDialog({ reason, t, onRestart, onDismiss }: {
+  readonly reason: RestartReason | undefined
+  readonly t: Translate
+  readonly onRestart: () => void
+  readonly onDismiss: () => void
+}): ReactNode {
+  return (
+    <Modal
+      open
+      tone="warning"
+      onClose={onDismiss}
+      title={t('restartDialogTitle')}
+      closeLabel={t('close')}
+      description={restartText('restartNotice', reason, t)}
+      footer={(
+        <>
+          <Button variant="outline" onClick={onDismiss}>{t('restartLater')}</Button>
+          <Button variant="primary" data-modal-autofocus onClick={onRestart}>{t('restartNow')}</Button>
+        </>
+      )}
+    />
   )
 }
 
@@ -1624,7 +1656,9 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
     const timer = setTimeout(clearHighlight, HIGHLIGHT_MS)
     return () => { clearTimeout(timer) }
   }, [highlight, clearHighlight])
-  const noticeLine = state.notice === null || state.notice.kind === 'refresh-failed' ? null : noticeText(state.notice, t)
+  const relaunch = desktopRelaunch()
+  const restartNotice = state.notice?.kind === 'restart' && relaunch !== undefined ? state.notice : null
+  const noticeLine = state.notice === null || state.notice.kind === 'refresh-failed' || restartNotice !== null ? null : noticeText(state.notice, t)
 
   const listed = state.packages.filter(pkg => !HIDDEN_BUNDLES.has(pkg.name)
     && (pkg.listedByDefault !== false || pkg.enabled || pkg.installed || rowsRunning(pkg))
@@ -1952,6 +1986,16 @@ export function PluginManagerPage(props: PluginManagerPageProps): ReactNode {
         onChangeRegistry={props.changeRegistry}
         onUseGithubMirror={props.useGithubMirror}
       />
+      {restartNotice === null || relaunch === undefined
+        ? null
+        : (
+          <RestartDialog
+            reason={restartNotice.reason}
+            t={t}
+            onRestart={() => { void relaunch() }}
+            onDismiss={props.dismissNotice}
+          />
+        )}
       {state.confirm === null
         ? null
         : (
