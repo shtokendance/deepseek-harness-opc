@@ -11,14 +11,14 @@
     "lib/cli.js"
   ],
   "dependencies": {
-    "dsh-plugin-opc": "0.1.79",
+    "dsh-plugin-opc": "0.1.82",
     "dshmarket": "1.86.0",
     "dsh-connect-workbuddy": "5.36.1",
     "dsh-better-sidebar": "0.33.0",
     "dsh-free-search": "0.9.96",
     "dsh-browser-cdp": "1.27.0",
     "@michengai/dsh-skills-manager": "1.5.7",
-    "@michengai/dsh-codex-ui": "2.4.15",
+    "@michengai/dsh-codex-ui": "2.4.16",
     "billion-context": "0.1.218",
     "dsh-univer-office": "0.6.2",
     "koffi": "3.1.1",

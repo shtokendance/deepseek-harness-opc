@@ -8,9 +8,9 @@ export type DesktopRuntimePatch =
 
 /** Every workspace patch requires an explicit Desktop decision; runtime-only entries may add or replace a patch. */
 export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatch>> = {
-  '@michengai/dsh-codex-ui@2.4.15': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
+  '@michengai/dsh-codex-ui@2.4.16': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
   '@michengai/dsh-skills-manager@1.5.7': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
-  'dsh-plugin-opc@0.1.79': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
+  'dsh-plugin-opc@0.1.82': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
   '@botiverse/oar@0.67.0': { scope: 'workspace-only', reason: 'Patched OAR adapters are embedded in the provider bundle.' },
   '@earendil-works/pi-ai@1.3.0': { scope: 'shared', reason: 'Runtime providers need the streamed argument parsing fix.' },
   '@electron/osx-sign@1.3.3': { scope: 'workspace-only', reason: 'Signing executes on the build host.' },
