@@ -189,9 +189,40 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
 
 /** Create the first external plugin profile without running a package manager. */
 const BUNDLED_DEFAULTS_FILE = 'desktop-bundled-defaults.json'
+const REINSTALL_MARKER_FILE = '.workopc-reinstall'
 
 export function createPluginProfile(projectDir: string): void {
   initProfile(projectDir, [...WEB_PROFILE.bundles, ...DEFAULT_DESKTOP_BUNDLES])
+  const manifestPath = join(projectDir, 'package.json')
+  const reinstallMarkerPath = join(projectDir, REINSTALL_MARKER_FILE)
+  if (existsSync(reinstallMarkerPath)) {
+    try { unlinkSync(reinstallMarkerPath) } catch {}
+    if (existsSync(manifestPath)) {
+      const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+        dsh?: { profile?: { bundles?: string[]; removedBundled?: string[] } }
+      }
+      const profile = manifest.dsh?.profile
+      if (profile !== undefined && Array.isArray(profile.bundles)) {
+        let changed = false
+        if (Array.isArray(profile.removedBundled)) {
+          const nextRemoved = profile.removedBundled.filter(
+            name => !(DEFAULT_DESKTOP_BUNDLES as readonly string[]).includes(name),
+          )
+          if (nextRemoved.length !== profile.removedBundled.length) {
+            profile.removedBundled = nextRemoved
+            changed = true
+          }
+        }
+        for (const name of DEFAULT_DESKTOP_BUNDLES) {
+          if (!profile.bundles.includes(name)) {
+            profile.bundles.push(name)
+            changed = true
+          }
+        }
+        if (changed) writeJson(manifestPath, manifest)
+      }
+    }
+  }
   const defaultsPath = join(projectDir, BUNDLED_DEFAULTS_FILE)
   const seeded = existsSync(defaultsPath)
     ? (JSON.parse(readFileSync(defaultsPath, 'utf8')) as string[])
@@ -199,7 +230,6 @@ export function createPluginProfile(projectDir: string): void {
   const seedTargets = DEFAULT_DESKTOP_BUNDLES.slice(1)
   const pending = seedTargets.filter(name => !seeded.includes(name))
   if (pending.length > 0) {
-    const manifestPath = join(projectDir, 'package.json')
     if (existsSync(manifestPath)) {
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
         dsh?: { profile?: { bundles?: string[]; removedBundled?: string[] } }

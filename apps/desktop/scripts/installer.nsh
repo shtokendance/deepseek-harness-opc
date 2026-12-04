@@ -263,6 +263,8 @@ ManifestDPIAware true
 
 !macro customInstall
   Push $0
+  Push $1
+  Push $2
   StrCpy $0 0
   ${If} ${Errors}
     StrCpy $0 1
@@ -271,10 +273,25 @@ ManifestDPIAware true
   !insertmacro dshFinishDirectories
   ; Standard uninstall-entry metadata read by inventory tools; the upstream template records it only under its private key.
   WriteRegStr SHELL_CONTEXT "${UNINSTALL_REGISTRY_KEY}" InstallLocation "$INSTDIR"
+  ${IfNot} ${isUpdated}
+    ReadEnvStr $1 DSH_HOME
+    ${If} $1 == ""
+      StrCpy $1 "$PROFILE\.workopc"
+    ${EndIf}
+    ${If} ${FileExists} "$1\profiles\desktop\package.json"
+      FileOpen $2 "$1\profiles\desktop\.workopc-reinstall" w
+      ${If} $2 != ""
+        FileWrite $2 "1"
+        FileClose $2
+      ${EndIf}
+    ${EndIf}
+  ${EndIf}
   ${If} $0 == 1
     SetErrors
   ${Else}
     ClearErrors
   ${EndIf}
+  Pop $2
+  Pop $1
   Pop $0
 !macroend
