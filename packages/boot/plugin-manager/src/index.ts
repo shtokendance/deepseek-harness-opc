@@ -187,14 +187,17 @@ interface UpdatePlan {
 function updateRefusal<B extends Pick<BundleInfo, 'name' | 'installed' | 'availability' | 'official' | 'version' | 'source' | 'readOnlyReason'>>(
   bundle: B | undefined, name: string,
 ): UpdateTarget<B> | string {
-  const isBundledThirdParty = bundle !== undefined && !bundle.installed && bundle.availability === 'installation' && !bundle.official
-  if (bundle === undefined || (!isBundledThirdParty && (!bundle.installed || bundle.availability !== 'profile' || bundle.official || bundle.source === undefined))) {
+  const isBundledThirdParty = bundle !== undefined
+    && bundle.availability === 'installation'
+    && !bundle.official
+  if (bundle === undefined || (!isBundledThirdParty
+    && (!bundle.installed || bundle.availability !== 'profile' || bundle.official || bundle.source === undefined))) {
     return `${name} is not a third-party package installed in this profile`
   }
   if (bundle.readOnlyReason !== undefined) return `${bundle.name} carries plugin management and cannot be removed`
   const installed = bundle.version
   if (installed === undefined || semver.valid(installed) === null) return `${bundle.name} declares no semver version`
-  if (isBundledThirdParty) {
+  if (isBundledThirdParty && (!bundle.installed || bundle.source === undefined)) {
     return { kind: 'registry', bundle, installed, parsed: { kind: 'registry', spec: bundle.name, name: bundle.name } }
   }
   if (bundle.source === undefined) {

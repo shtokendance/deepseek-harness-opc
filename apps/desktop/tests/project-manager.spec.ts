@@ -404,4 +404,33 @@ describe('desktop link-backend projections', () => {
     expect(afterManualDisable.dsh.profile.bundles).not.toContain('dsh-free-search')
     expect(afterManualDisable.dsh.profile.bundles).not.toContain('dsh-univer-office')
   })
+
+  it('restores default bundled plugins including dsh-plugin-opc when reinstall marker is present', async () => {
+    const { manager } = setup()
+    const profile = manager.paths.profile
+    mkdirSync(profile, { recursive: true })
+    writeFileSync(join(profile, 'package.json'), JSON.stringify({
+      name: '@deepseek-ai/dsh-desktop-runtime',
+      private: true,
+      version: '0.0.0',
+      dsh: {
+        profile: {
+          bundles: ['@deepseek-ai/dsh-web-app'],
+          removedBundled: ['dsh-plugin-opc', 'dshmarket'],
+        },
+      },
+    }))
+    writeFileSync(join(profile, '.workopc-reinstall'), '1')
+
+    await manager.applyRelease()
+
+    expect(existsSync(join(profile, '.workopc-reinstall'))).toBe(false)
+    const manifest = JSON.parse(readFileSync(join(profile, 'package.json'), 'utf8')) as {
+      dsh: { profile: { bundles: string[]; removedBundled: string[] } }
+    }
+    expect(manifest.dsh.profile.bundles).toContain('dsh-plugin-opc')
+    expect(manifest.dsh.profile.bundles).toContain('dshmarket')
+    expect(manifest.dsh.profile.removedBundled).not.toContain('dsh-plugin-opc')
+    expect(manifest.dsh.profile.removedBundled).not.toContain('dshmarket')
+  })
 })

@@ -1466,6 +1466,20 @@ it('uninstalls an application preset bundle from its profile and permits reinsta
   expect(readProfileManifest('test', dir).dsh?.profile?.removedBundled).toEqual([])
 })
 
+it('marks a bundled third-party plugin also installed in the profile as updatable from registry', async () => {
+  const { manager, profile } = await fixture()
+  const runtimeAnchor = join(profile.home, 'desktop-runtime.json')
+  writeFileSync(runtimeAnchor, JSON.stringify({ dependencies: { extra: '1.0.0' } }))
+  Object.assign(profile, { runtimeAnchor, removableBundled: ['extra'] })
+
+  expect((await manager.listBundles()).find(row => row.name === 'extra')).toMatchObject({
+    name: 'extra',
+    installed: true,
+    availability: 'installation',
+    update: 'registry',
+  })
+})
+
 it('removes a selected bundle no dependency holds by deselecting it without pnpm', async () => {
   const { manager, dir } = await fixture()
   const manifest = readProfileManifest('test', dir)
