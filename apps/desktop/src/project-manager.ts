@@ -9,6 +9,7 @@ import {
   realpathSync,
   closeSync,
   readFileSync,
+  statSync,
   unlinkSync,
   writeFileSync,
   writeSync,
@@ -22,7 +23,8 @@ import {
 import type { DesktopPaths } from './paths.ts'
 import type { DesktopRelease } from './release.ts'
 import { readDesktopRuntime } from './runtime-tree.ts'
-import { initProfile, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
+import { initProfile, readProfileManifest, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
+import { writeFileAtomic } from '@deepseek-ai/dsh-atomic-write'
 import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
 
 const PROJECT_NAME = '@deepseek-ai/dsh-desktop-runtime'
@@ -82,7 +84,7 @@ export class DesktopProjectManager {
    */
   constructor(
     readonly paths: DesktopPaths,
-    readonly runtime: { readonly dsh: string },
+    readonly runtime: { readonly dsh: string; readonly executable?: string },
   ) {}
 
   /**
@@ -98,12 +100,15 @@ export class DesktopProjectManager {
    * Load application metadata and prepare the external plugin profile without installing packages.
    */
   async applyRelease(): Promise<void> {
-    await this.withLock(() => {
+    await this.withLock(async () => {
       // Validation only: an unreadable or mismatched runtime descriptor stops preparation before the Host starts.
-      readDesktopRuntime(this.runtime.dsh)
+      const { release } = readDesktopRuntime(this.runtime.dsh)
       migrateProfileSettings(this.paths.profile)
       createPluginProfile(this.paths.profile)
       removeLinkProjections(this.paths.profile)
+      if (this.runtime.executable !== undefined) {
+        await restoreRemovedOpcOnInstall(this.paths.profile, release.version, this.runtime.executable)
+      }
     })
   }
 
@@ -190,6 +195,26 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
 /** Create the first external plugin profile without running a package manager. */
 const BUNDLED_DEFAULTS_FILE = 'desktop-bundled-defaults.json'
 const REINSTALL_MARKER_FILE = '.workopc-reinstall'
+
+async function restoreRemovedOpcOnInstall(projectDir: string, version: string, executable: string): Promise<void> {
+  const file = statSync(executable, { bigint: true })
+  const identity = [version, file.dev, file.ino, file.birthtimeNs, file.mtimeNs].join('\n') + '\n'
+  const receipt = join(projectDir, '.workopc-installation')
+  if (existsSync(receipt) && readFileSync(receipt, 'utf8') === identity) return
+
+  const manifest = readProfileManifest('dsh', projectDir)
+  const profile = manifest.dsh?.profile
+  if (profile?.removedBundled?.includes(OPC_DESKTOP_BUNDLE) === true) {
+    const bundles = profile.bundles ?? []
+    manifest.dsh = { ...manifest.dsh, profile: {
+      ...profile,
+      bundles: bundles.includes(OPC_DESKTOP_BUNDLE) ? bundles : [...bundles, OPC_DESKTOP_BUNDLE],
+      removedBundled: profile.removedBundled.filter(name => name !== OPC_DESKTOP_BUNDLE),
+    } }
+    await writeFileAtomic(join(projectDir, 'package.json'), JSON.stringify(manifest, undefined, 2) + '\n', { mode: 0o600 })
+  }
+  await writeFileAtomic(receipt, identity, { mode: 0o600 })
+}
 
 export function createPluginProfile(projectDir: string): void {
   initProfile(projectDir, [...WEB_PROFILE.bundles, ...DEFAULT_DESKTOP_BUNDLES])

@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -432,5 +432,49 @@ describe('desktop link-backend projections', () => {
     expect(manifest.dsh.profile.bundles).toContain('dshmarket')
     expect(manifest.dsh.profile.removedBundled).not.toContain('dsh-plugin-opc')
     expect(manifest.dsh.profile.removedBundled).not.toContain('dshmarket')
+  })
+
+  it('restores only the removed OPC bundle on the first launch after replacing or upgrading the installed app', async () => {
+    const { root, manager } = setup()
+    await manager.applyRelease()
+    const executable = join(root, 'WorkOPC')
+    writeFileSync(executable, 'packaged app')
+    const packaged = new DesktopProjectManager(manager.paths, { ...manager.runtime, executable })
+    const profilePath = join(manager.paths.profile, 'package.json')
+    const readManifest = () => JSON.parse(readFileSync(profilePath, 'utf8')) as {
+      dsh: { profile: { bundles: string[]; removedBundled: string[] } }
+    }
+    const removeBundles = () => {
+      const manifest = readManifest()
+      manifest.dsh.profile.removedBundled = ['dsh-plugin-opc', 'dshmarket']
+      manifest.dsh.profile.bundles = manifest.dsh.profile.bundles.filter(name => !manifest.dsh.profile.removedBundled.includes(name))
+      writeFileSync(profilePath, JSON.stringify(manifest))
+    }
+    const expectRestored = () => {
+      const profile = readManifest().dsh.profile
+      expect(profile.bundles.filter(name => name === 'dsh-plugin-opc')).toHaveLength(1)
+      expect(profile.bundles).not.toContain('dshmarket')
+      expect(profile.removedBundled).toEqual(['dshmarket'])
+    }
+
+    removeBundles()
+    await packaged.applyRelease()
+    expectRestored()
+
+    removeBundles()
+    await new DesktopProjectManager(packaged.paths, packaged.runtime).applyRelease()
+    expect(readManifest().dsh.profile.removedBundled).toEqual(['dsh-plugin-opc', 'dshmarket'])
+    expect(readManifest().dsh.profile.bundles).not.toContain('dsh-plugin-opc')
+
+    const replacement = join(root, 'replacement')
+    writeFileSync(replacement, 'packaged app')
+    renameSync(replacement, executable)
+    await packaged.applyRelease()
+    expectRestored()
+
+    removeBundles()
+    runtimeFixture(packaged.runtime.dsh, '1.0.1')
+    await packaged.applyRelease()
+    expectRestored()
   })
 })

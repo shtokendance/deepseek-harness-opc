@@ -204,6 +204,7 @@ interface RuntimeResources {
   readonly node: string
   readonly pnpm: string
   readonly dsh: string
+  readonly executable?: string
 }
 
 function runtimeResources(): RuntimeResources {
@@ -215,7 +216,7 @@ function runtimeResources(): RuntimeResources {
       : join(process.resourcesPath, 'runtime', 'primary-runtime', 'dependencies', 'pnpm', 'bin', 'pnpm.mjs'))
   const dsh = (development ? process.env.DSH_DESKTOP_DSH_DIR : undefined)
     ?? (development ? join(app.getAppPath(), '.desktop-build', 'development', 'project') : join(app.getAppPath(), 'dsh'))
-  return { node, nodeBin, pnpm, dsh }
+  return { node, nodeBin, pnpm, dsh, ...(development ? {} : { executable: node }) }
 }
 
 function developmentPrimaryRuntime(): string {
