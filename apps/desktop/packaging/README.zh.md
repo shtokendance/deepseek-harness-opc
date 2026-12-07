@@ -107,7 +107,7 @@ macOS 正式发布和本地未签名 DMG 都通过 [electron-builder 配置](../
 
 ### OPC 平台默认值
 
-macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。在 `DSH_PACKAGING_CONFIG_DIR` 下放置 `presets/test.opc-defaults.json` 或 `presets/production.opc-defaults.json`，打包时由 `DSH_PACKAGING_PRESET` 选择。也可用 `DSH_DESKTOP_OPC_DEFAULTS_FILE` 指定任意 JSON 文件的绝对路径，该路径优先于 preset 文件。
+macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。打包命令接受 `--opc-config "workopc-config/workopc-defaults.json"`，可与 `--build-version` 一起使用。支持绝对路径和相对仓库根目录的路径。打包配置依次优先采用命令行参数、`DSH_DESKTOP_OPC_DEFAULTS_FILE` 指定的绝对路径、`DSH_PACKAGING_CONFIG_DIR` 下由 `DSH_PACKAGING_PRESET` 选择的 `presets/test.opc-defaults.json` 或 `presets/production.opc-defaults.json`。
 
 ```json
 {
@@ -118,6 +118,16 @@ macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。在 `DSH_PACKAGI
 ```
 
 三个字段均可省略。打包会校验配置并将默认值写入应用包。首次启动或本机缺少某项设置时，插件读取安装包提供的值。覆盖安装、桌面自动更新和插件更新后，用户保存在 OPC 数据目录 `opc/platform-config.json` 中的值仍优先。
+
+使用本地发布脚本时，同时传入版本号和配置路径。该版本的 Git Tag 须包含此参数。以下命令跳过安装包上传，脚本仍会准备 Git 发布。
+
+```bash
+./scripts/release-local/build-mac-dmg.sh 0.2.16 --arch arm64 --opc-config "workopc-config/workopc-defaults.json" --no-upload
+```
+
+```bat
+scripts\release-local\build-win-exe.bat 0.2.16 -OpcConfig "workopc-config\workopc-defaults.json" -NoUpload
+```
 
 ## Windows Actions 打包
 

@@ -107,7 +107,7 @@ Each target owns its packed package inputs, prepared runtime, package set, dsh t
 
 ### OPC platform defaults
 
-The macOS DMG and Windows EXE use the same optional OPC configuration. Place `presets/test.opc-defaults.json` or `presets/production.opc-defaults.json` under `DSH_PACKAGING_CONFIG_DIR` and choose the preset with `DSH_PACKAGING_PRESET`. To override the preset file, set `DSH_DESKTOP_OPC_DEFAULTS_FILE` to the absolute path of a JSON file.
+The macOS DMG and Windows EXE use the same optional OPC configuration. Pass `--opc-config "workopc-config/workopc-defaults.json"` to the packaging command, with `--build-version` if needed. The path can be absolute or relative to the repository root. Packaging uses the first configured source in this order: the command-line option, the absolute path in `DSH_DESKTOP_OPC_DEFAULTS_FILE`, then the `presets/test.opc-defaults.json` or `presets/production.opc-defaults.json` file selected by `DSH_PACKAGING_PRESET` under `DSH_PACKAGING_CONFIG_DIR`.
 
 ```json
 {
@@ -118,6 +118,16 @@ The macOS DMG and Windows EXE use the same optional OPC configuration. Place `pr
 ```
 
 All three fields are optional. Packaging validates the file and embeds the defaults in the application. The plugin uses those defaults for settings absent on the computer. Values saved in `opc/platform-config.json` under the OPC data directory take precedence after reinstalling or updating WorkOPC or the plugin.
+
+For release builds, pass the version and configuration path to the local release scripts. The selected Git tag must include support for the option. The upload switches skip artifact upload while the scripts still prepare the Git release.
+
+```bash
+./scripts/release-local/build-mac-dmg.sh 0.2.16 --arch arm64 --opc-config "workopc-config/workopc-defaults.json" --no-upload
+```
+
+```bat
+scripts\release-local\build-win-exe.bat 0.2.16 -OpcConfig "workopc-config\workopc-defaults.json" -NoUpload
+```
 
 ## Windows Actions packaging
 

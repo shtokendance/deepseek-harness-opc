@@ -58,6 +58,21 @@ describe('desktop package target', () => {
       .toThrow(/--build-version requires a value/u)
   })
 
+  it('accepts an OPC config path with spaces alongside the build version', () => {
+    expect(parseDesktopPackageInvocation([
+      'mac-arm64', '--unsigned', '--', '--build-version', '0.2.15',
+      '--opc-config', 'workopc config/workopc-defaults.json',
+    ], 'darwin', 'arm64')).toMatchObject({
+      requestedBuildVersion: '0.2.15',
+      opcConfigPath: 'workopc config/workopc-defaults.json',
+    })
+    expect(parseDesktopPackageInvocation(['win-x64', '--opc-config', 'C:\\OPC Config\\defaults.json'], 'win32', 'x64')
+      .opcConfigPath).toBe('C:\\OPC Config\\defaults.json')
+    expect(parseDesktopPackageInvocation(['win-x64'], 'win32', 'x64').opcConfigPath).toBeUndefined()
+    expect(() => parseDesktopPackageInvocation(['mac-arm64', '--opc-config', ' '], 'darwin', 'arm64'))
+      .toThrow(/--opc-config requires a file path/u)
+  })
+
   it('keeps electron-builder publishing disabled for the separate validated upload', () => {
     const target = resolveDesktopPackageTarget('mac-arm64', 'darwin', 'arm64')
     expect(desktopElectronBuilderArguments(target, false)).toEqual([

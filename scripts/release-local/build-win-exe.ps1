@@ -8,7 +8,8 @@ param(
     [switch]$NoOpen,
     [switch]$Upload,
     [switch]$NoUpload,
-    [switch]$Publish
+    [switch]$Publish,
+    [string]$OpcConfig
 )
 
 $ErrorActionPreference = 'Stop'
@@ -71,6 +72,15 @@ try {
         if ($preferred) {
             fnm use $preferred
         }
+    }
+
+    $opcConfigArgs = @()
+    if ($PSBoundParameters.ContainsKey('OpcConfig')) {
+        if ([string]::IsNullOrWhiteSpace($OpcConfig)) { throw '-OpcConfig requires a file path.' }
+        Invoke-Checked 'Validating OPC defaults' {
+            node --input-type=module -e "import { resolve } from 'node:path'; import { readPackagedOpcDefaults } from './apps/desktop/scripts/opc-package-defaults.mjs'; readPackagedOpcDefaults({ DSH_DESKTOP_OPC_DEFAULTS_FILE: resolve(process.argv[1]) })" -- $OpcConfig
+        }
+        $opcConfigArgs = @('--opc-config', $OpcConfig)
     }
 
     if (-not $DryRun) {
@@ -153,11 +163,11 @@ try {
     }
 
     Invoke-Checked "Running preflight check (--check --build-version $targetVersion)" {
-        pnpm run package:desktop:win:x64:no-sign --check --build-version $targetVersion
+        pnpm run package:desktop:win:x64:no-sign --check --build-version $targetVersion @opcConfigArgs
     }
 
     Invoke-Checked "Building Windows x64 EXE + blockmap + auto-update ($targetVersion)" {
-        pnpm run package:desktop:win:x64:no-sign --build-version $targetVersion
+        pnpm run package:desktop:win:x64:no-sign --build-version $targetVersion @opcConfigArgs
     }
 
     $exePath = Join-Path $artifactsDir "WorkOPC-$targetVersion-win-x64.exe"
