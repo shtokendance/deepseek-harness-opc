@@ -1,8 +1,7 @@
 diff --git a/lib/client.js b/lib/client.js
-index 85e633926b83146ffc47d138f1ec68f38bee0862..4cd9ca43213ea9dd85c9f6cf1198db97090881f5 100644
 --- a/lib/client.js
 +++ b/lib/client.js
-@@ -3767,9 +3767,10 @@ html[data-dsh-glass] body:not([data-ds-dark-theme]) .dcu-section-card {
+@@ -3775,9 +3775,10 @@
  		}
  		function computeSnapshot() {
  			const rawTheme = safeGetItem$1(STORAGE_KEYS.themeOption);
@@ -15,7 +14,7 @@ index 85e633926b83146ffc47d138f1ec68f38bee0862..4cd9ca43213ea9dd85c9f6cf1198db97
  			const rawPreset = safeGetItem$1(STORAGE_KEYS.glassPreset);
  			const glassPreset = rawPreset === "clear" || rawPreset === "frosted" ? rawPreset : "standard";
  			const glassGlow = safeGetItem$1(STORAGE_KEYS.glassGlow) === "true";
-@@ -4206,6 +4207,13 @@ html[data-dsh-glass] body:not([data-ds-dark-theme]) .dcu-section-card {
+@@ -4214,6 +4215,13 @@
  				if (state.themeOption === "stock") return;
  				applyThemeToDocument(state.themeOption, void 0, false);
  			});
@@ -29,7 +28,7 @@ index 85e633926b83146ffc47d138f1ec68f38bee0862..4cd9ca43213ea9dd85c9f6cf1198db97
  			const unsubscribe = subscribeThemeSettings(() => {
  				if (disposed || !isThemeSubPluginEnabled()) return;
  				applyCurrentState();
-@@ -12688,7 +12696,7 @@ html[data-dcu-mobile-web] [data-shortcut-modal="settings"][role="dialog"] {
+@@ -12728,7 +12736,7 @@
  		* 始终常驻的入口；Claude Style 搜索是直接操作，放在面板导航前。
  		* 'dsh-claude-style.search' 源自 dsh-claude-style packages/client/src/features/search/search-trigger.ts (SEARCH_PANEL_ID)。
  		*/
