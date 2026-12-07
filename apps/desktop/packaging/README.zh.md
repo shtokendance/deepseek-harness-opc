@@ -107,7 +107,7 @@ macOS 正式发布和本地未签名 DMG 都通过 [electron-builder 配置](../
 
 ### OPC 平台默认值
 
-macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。在 `DSH_PACKAGING_CONFIG_DIR` 下放置 `presets/test.opc-defaults.json` 或 `presets/production.opc-defaults.json`，打包时由 `DSH_PACKAGING_PRESET` 选择。也可用 `DSH_DESKTOP_OPC_DEFAULTS_FILE` 指定任意 JSON 文件的绝对路径，该路径优先于 preset 文件。
+macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。打包命令接受 `--opc-config "workopc-config/workopc-defaults.json"`，可与 `--build-version` 一起使用。支持绝对路径和相对仓库根目录的路径。打包配置依次优先采用命令行参数、`DSH_DESKTOP_OPC_DEFAULTS_FILE` 指定的绝对路径、`DSH_PACKAGING_CONFIG_DIR` 下由 `DSH_PACKAGING_PRESET` 选择的 `presets/test.opc-defaults.json` 或 `presets/production.opc-defaults.json`。
 
 ```json
 {

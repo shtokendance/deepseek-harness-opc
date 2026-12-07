@@ -12,6 +12,7 @@ if command -v fnm >/dev/null 2>&1; then
 fi
 
 TARGET_VERSION=""
+OPC_CONFIG_ARGS=()
 ARCH="${WORKOPC_ARCH:-$(uname -m)}"
 if [[ "$ARCH" == "arm64" || "$ARCH" == "aarch64" ]]; then
   ARCH="arm64"
@@ -32,6 +33,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --channel)
       CHANNEL="$2"
+      shift 2
+      ;;
+    --opc-config)
+      if [[ $# -lt 2 || -z "$2" || "$2" == --* ]]; then
+        echo "--opc-config requires a file path" >&2
+        exit 1
+      fi
+      OPC_CONFIG_ARGS=(--opc-config "$2")
       shift 2
       ;;
     --no-pull)
@@ -56,7 +65,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      echo "Usage: $0 [version] [--arch arm64|x64] [--channel stable|nightly] [--no-pull] [--upload|--no-upload] [--publish] [-y|--yes]"
+      echo "Usage: $0 [version] [--opc-config path] [--arch arm64|x64] [--channel stable|nightly] [--no-pull] [--upload|--no-upload] [--publish] [-y|--yes]"
       exit 0
       ;;
     *)
@@ -72,6 +81,10 @@ while [[ $# -gt 0 ]]; do
 done
 
 cd "$REPO_ROOT"
+
+if [[ ${#OPC_CONFIG_ARGS[@]} -gt 0 ]]; then
+  node --input-type=module -e 'import { resolve } from "node:path"; import { readPackagedOpcDefaults } from "./apps/desktop/scripts/opc-package-defaults.mjs"; readPackagedOpcDefaults({ DSH_DESKTOP_OPC_DEFAULTS_FILE: resolve(process.argv[1]) })' -- "${OPC_CONFIG_ARGS[1]}"
+fi
 
 PREPARE_ARGS=()
 if [[ "$NO_PULL" -eq 1 ]]; then
@@ -138,7 +151,7 @@ if [[ ! -f "packages/experimental/cua-macos/native/bin/darwin-$ARCH/current.json
 fi
 
 DSH_DESKTOP_APP_ID="${DSH_DESKTOP_APP_ID:-com.workopc.desktop}" \
-  pnpm --filter @deepseek-ai/dsh-desktop run "package:mac:${ARCH}:dir" -- --unsigned
+  pnpm --filter @deepseek-ai/dsh-desktop run "package:mac:${ARCH}:dir" -- --unsigned ${OPC_CONFIG_ARGS[@]+"${OPC_CONFIG_ARGS[@]}"}
 
 APP_SUBDIR="mac-arm64"
 if [[ "$ARCH" == "x64" ]]; then

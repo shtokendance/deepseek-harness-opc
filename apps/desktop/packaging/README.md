@@ -107,7 +107,7 @@ Each target owns its packed package inputs, prepared runtime, package set, dsh t
 
 ### OPC platform defaults
 
-The macOS DMG and Windows EXE use the same optional OPC configuration. Place `presets/test.opc-defaults.json` or `presets/production.opc-defaults.json` under `DSH_PACKAGING_CONFIG_DIR` and choose the preset with `DSH_PACKAGING_PRESET`. To override the preset file, set `DSH_DESKTOP_OPC_DEFAULTS_FILE` to the absolute path of a JSON file.
+The macOS DMG and Windows EXE use the same optional OPC configuration. Pass `--opc-config "workopc-config/workopc-defaults.json"` to the packaging command, with `--build-version` if needed. The path can be absolute or relative to the repository root. Packaging uses the first configured source in this order: the command-line option, the absolute path in `DSH_DESKTOP_OPC_DEFAULTS_FILE`, then the `presets/test.opc-defaults.json` or `presets/production.opc-defaults.json` file selected by `DSH_PACKAGING_PRESET` under `DSH_PACKAGING_CONFIG_DIR`.
 
 ```json
 {

@@ -25,6 +25,10 @@ node apps/desktop/scripts/prepare-workopc-release.mjs --version 0.2.5
 
 - **Interactive**:
   Double-click `scripts/release-local/build-win-exe.bat` or run `scripts\release-local\build-win-exe.bat 0.2.5`.
+- 在 CMD 中指定版本和 OPC 默认配置文件
+  ```bat
+  scripts\release-local\build-win-exe.bat 0.2.16 -OpcConfig "C:\workopc-config\workopc-defaults.json" -NoUpload
+  ```
 
 ## macOS arm64/x64 (`build-mac-dmg.sh`)
 
@@ -34,6 +38,8 @@ node apps/desktop/scripts/prepare-workopc-release.mjs --version 0.2.5
   ```
 - **Custom version / flags via CLI**:
   ```bash
-  ./scripts/release-local/build-mac-dmg.sh 0.2.5 --arch arm64 --channel stable --upload
+  ./scripts/release-local/build-mac-dmg.sh 0.2.16 --arch arm64 --opc-config "$HOME/workopc-config/workopc-defaults.json" --no-upload
   ```
-  Supported flags: `--arch arm64|x64`, `--channel stable|nightly`, `--no-pull`, `--upload`, `--no-upload`, `--publish`, `-y|--yes`.
+  Supported flags: `--arch arm64|x64`, `--channel stable|nightly`, `--opc-config path`, `--no-pull`, `--upload`, `--no-upload`, `--publish`, `-y|--yes`.
+
+两端的配置路径均可相对于仓库根目录。版本对应的 Git Tag 须包含支持 `--opc-config` 的打包脚本。
