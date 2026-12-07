@@ -119,18 +119,19 @@ minimumReleaseAgeExclude:
   - electron@44.11.5
   # Stagehand 4.4.0 carries the reviewed zod 4.6.6 pin; install it without the release-age wait.
   - '@browserbasehq/stagehand@4.4.0'
-  - dsh-plugin-opc@0.1.82
-  - dshmarket@1.86.0
-  - dsh-browser-cdp@1.27.0
-  - dsh-connect-workbuddy@5.36.1
-  - dsh-free-search@0.9.96
-  - '@michengai/dsh-codex-ui@2.4.16'
-  - billion-context@0.1.218
-  - '@michengai/dsh-skills-manager@1.5.7'
+  - dsh-plugin-opc@0.1.83
+  - dshmarket@1.86.1
+  - dsh-browser-cdp@1.27.6
+  - dsh-connect-workbuddy@5.38.4
+  - dsh-free-search@0.9.100
+  - '@michengai/dsh-codex-ui@2.4.18'
+  - billion-context@0.1.219
+  - '@michengai/dsh-skills-manager@1.5.8'
+  - dsh-univer-office@0.6.3
 patchedDependencies:
-  '@michengai/dsh-codex-ui@2.4.16': patches/@michengai__dsh-codex-ui@2.4.16.patch
-  '@michengai/dsh-skills-manager@1.5.7': patches/@michengai__dsh-skills-manager@1.5.7.patch
-  'dsh-plugin-opc@0.1.82': patches/dsh-plugin-opc@0.1.82.patch
+  '@michengai/dsh-codex-ui@2.4.18': patches/@michengai__dsh-codex-ui@2.4.18.patch
+  '@michengai/dsh-skills-manager@1.5.8': patches/@michengai__dsh-skills-manager@1.5.8.patch
+  'dsh-plugin-opc@0.1.83': patches/dsh-plugin-opc@0.1.83.patch
   '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
   '@earendil-works/pi-ai@1.3.0': patches/@earendil-works__pi-ai@1.3.0.patch
   '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch
