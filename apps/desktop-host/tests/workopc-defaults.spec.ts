@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { composeEntries, readProfilePatches, type Profile, type ProfileContext } from '@deepseek-ai/dsh-app-boot'
 import { expect, it, onTestFinished } from 'vitest'
-import { workopcBundleDefaults } from '../src/workopc-defaults.ts'
+import { resolveWorkopcBundleDefaults, workopcBundleDefaults } from '../src/workopc-defaults.ts'
 
 it('applies the WorkOPC defaults to participating bundles and lets the user override them', () => {
   const dir = mkdtempSync(join(tmpdir(), 'workopc-defaults-'))
@@ -41,4 +41,25 @@ it('applies the WorkOPC defaults to participating bundles and lets the user over
   profile.patches = []
   profile.layers.pop()
   expect(rows().some(row => row.id === 'dsh-browser-cdp')).toBe(false)
+})
+
+it('applies packaged OPC defaults without replacing other bundle fields or a user profile patch', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'workopc-opc-defaults-'))
+  onTestFinished(() => { rmSync(dir, { recursive: true }) })
+  const pluginConfig = { clientId: 'desktop-client', appDomainRoot: 'apps.example.com', dataHome: '' }
+  const profile: Profile = { name: 'desktop', dir, patchPath: join(dir, 'cordis.patch.yml'), skippedBundles: [],
+    patches: [], layers: [
+      { packageName: 'dsh-plugin-opc', packageDir: dir, patchPaths: [], patches: [{ insert: [
+        { id: 'opc-enterprise', name: 'dsh-plugin-opc', config: pluginConfig },
+      ] }] },
+    ] }
+  const defaults = { platformBaseUrl: 'https://opc.example.com', workbenchName: '客户工作台', appDefaultPort: 9090 }
+  const ctx: ProfileContext = { name: 'desktop', dir, patchPath: profile.patchPath, installAnchor: join(dir, 'package.json'),
+    cwd: dir, home: join(dir, 'home'), startedBundles: [], overlayPaths: [], telemetryDisabledEnv: undefined,
+    bundleDefaults: resolveWorkopcBundleDefaults(profile, JSON.stringify(defaults)) }
+  const config = (): unknown => composeEntries([readProfilePatches('dsh', ctx, profile)]).find(row => row.id === 'opc-enterprise')?.config
+  expect(config()).toEqual({ ...pluginConfig, ...defaults })
+  profile.patches = [{ id: 'opc-enterprise', config: { platformBaseUrl: 'https://user.example.com' } }]
+  expect(config()).toEqual({ platformBaseUrl: 'https://user.example.com' })
+  expect(resolveWorkopcBundleDefaults({ ...profile, layers: [] }, JSON.stringify(defaults))).toEqual(workopcBundleDefaults)
 })

@@ -105,6 +105,20 @@ Each target owns its packed package inputs, prepared runtime, package set, dsh t
 
 <a id="windows-actions"></a>
 
+### OPC platform defaults
+
+The macOS DMG and Windows EXE use the same optional OPC configuration. Place `presets/test.opc-defaults.json` or `presets/production.opc-defaults.json` under `DSH_PACKAGING_CONFIG_DIR` and choose the preset with `DSH_PACKAGING_PRESET`. To override the preset file, set `DSH_DESKTOP_OPC_DEFAULTS_FILE` to the absolute path of a JSON file.
+
+```json
+{
+  "platformBaseUrl": "https://aiwork.benlai.com",
+  "workbenchName": "本来工作台",
+  "appDefaultPort": 8080
+}
+```
+
+All three fields are optional. Packaging validates the file and embeds the defaults in the application. The plugin uses those defaults for settings absent on the computer. Values saved in `opc/platform-config.json` under the OPC data directory take precedence after reinstalling or updating WorkOPC or the plugin.
+
 ## Windows Actions packaging
 
 For supervised runner startup and recovery, follow [Windows runner machine setup](../windows-signing/README.md#machine-setup).

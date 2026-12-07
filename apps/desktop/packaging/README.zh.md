@@ -105,6 +105,20 @@ macOS 正式发布和本地未签名 DMG 都通过 [electron-builder 配置](../
 
 <a id="windows-actions"></a>
 
+### OPC 平台默认值
+
+macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。在 `DSH_PACKAGING_CONFIG_DIR` 下放置 `presets/test.opc-defaults.json` 或 `presets/production.opc-defaults.json`，打包时由 `DSH_PACKAGING_PRESET` 选择。也可用 `DSH_DESKTOP_OPC_DEFAULTS_FILE` 指定任意 JSON 文件的绝对路径，该路径优先于 preset 文件。
+
+```json
+{
+  "platformBaseUrl": "https://aiwork.benlai.com",
+  "workbenchName": "本来工作台",
+  "appDefaultPort": 8080
+}
+```
+
+三个字段均可省略。打包会校验配置并将默认值写入应用包。首次启动或本机缺少某项设置时，插件读取安装包提供的值。覆盖安装、桌面自动更新和插件更新后，用户保存在 OPC 数据目录 `opc/platform-config.json` 中的值仍优先。
+
 ## Windows Actions 打包
 
 runner 的受监督启动和恢复见 [Windows runner 机器准备](../windows-signing/README.zh.md#machine-setup)。

@@ -18,7 +18,7 @@ import { installPlatformSessionPublisher } from './platform-session.ts'
 import { installOperationDiagnostics } from './operation-diagnostics.ts'
 import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication.ts'
 import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
-import { workopcBundleDefaults } from './workopc-defaults.ts'
+import { resolveWorkopcBundleDefaults } from './workopc-defaults.ts'
 
 async function main(): Promise<void> {
   const runId = randomUUID() as PluginOperationRunId
@@ -48,6 +48,7 @@ async function main(): Promise<void> {
   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')
   const runtimeAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh-desktop-host', 'package.json')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
+  const bundleDefaults = resolveWorkopcBundleDefaults(profile, process.env.WORKOPC_PACKAGED_OPC_DEFAULTS)
   reportSkippedBundles('dsh', profile)
   const defaultsFile = join(projectDir, 'desktop-bundled-defaults.json')
   const removableBundled = ['dsh-plugin-opc', ...(existsSync(defaultsFile)
@@ -56,7 +57,7 @@ async function main(): Promise<void> {
   const application = runProfile({
     environment: loadLayeredEnv('dsh'),
     profile: 'desktop',
-    resolvedProfile: { profile, installAnchor, runtimeAnchor, removableBundled, bundleDefaults: workopcBundleDefaults },
+    resolvedProfile: { profile, installAnchor, runtimeAnchor, removableBundled, bundleDefaults },
     patchFiles: [],
     args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
     ...(process.argv[5] === undefined ? {} : {
