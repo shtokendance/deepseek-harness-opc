@@ -109,21 +109,23 @@ export interface SessionEventStreamOptions {
   readonly failed: (error: unknown) => void
 }
 
-async function* openSessionControl(
-  remote: SessionRemotes,
+async function* retrySessionStreamOpen<Frame>(
+  open: () => AsyncIterable<Frame>,
   signal: AbortSignal,
-): AsyncIterable<SessionControlFrame> {
+  retries = Infinity,
+): AsyncIterable<Frame> {
   let delay = 100
   while (!signal.aborted) {
     let opened = false
     try {
-      for await (const frame of remote.session.control(signal)) {
+      for await (const frame of open()) {
         opened = true
         yield frame
       }
       return
     } catch (error) {
-      if (opened || remoteErrorOf(error)?.code !== 'gateway/service-unavailable') throw error
+      if (opened || retries === 0 || remoteErrorOf(error)?.code !== 'gateway/service-unavailable') throw error
+      retries--
       signal.throwIfAborted()
       await new Promise<void>((resolve) => {
         const timer = setTimeout(finish, delay)
@@ -151,7 +153,7 @@ export function createSessionControlStream(
 ): SessionControlStream {
   const stream = remote.$stream<SessionControlFrame>({
     name: 'session control stream',
-    open: signal => openSessionControl(remote, signal),
+    open: signal => retrySessionStreamOpen(() => remote.session.control(signal), signal),
     ended: accepted => accepted
       ? new RemoteStreamCarrierError('session control stream ended without a terminal result')
       : new Error('session control stream ended before its opening snapshot'),
@@ -240,12 +242,13 @@ export class SessionEventStream extends RemoteJournalStream<
     SessionHistoryRecord, number, SessionJournalPage, SessionAssistantStreamFrame
   >> {
     let assistantRevision: number | undefined
-    for await (const frame of this.remote.session.follow({
+    const open = () => this.remote.session.follow({
       address: this.address,
       activate: true,
       assistantStream: true,
       ...this.repairRequest(request),
-    }, signal)) {
+    }, signal)
+    for await (const frame of retrySessionStreamOpen(open, signal, 6)) {
       if (frame.type === 'snapshot') {
         for (const record of frame.records) assertSessionWireEvent(record.event)
         if (frame.assistantStream === undefined) {

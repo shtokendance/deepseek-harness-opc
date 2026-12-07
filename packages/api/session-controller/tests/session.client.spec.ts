@@ -91,6 +91,53 @@ describe('Session open', () => {
     expect(mock.log.requests(PAGE)).toEqual([])
   })
 
+  it('keeps loading history while the Session Controller recovers and then receives live events', async ({ mock, start }) => {
+    const session = await sessionBench(mock, start, SID)
+    const states: string[] = []
+    const ready = followScript(history(plainTurn(SessionSeq(10), 3, '问', '答'), true))
+    mock.stream(FOLLOW, (args, stream) => {
+      states.push(session.getSnapshot().openState)
+      if (states.length <= 2) {
+        stream.fail(new RemoteError('gateway/service-unavailable', 'Session Controller is reloading', { endpoint: FOLLOW }))
+        return
+      }
+      return ready(args, stream)
+    })
+    await session.open()
+    expect(states).toEqual(['loading', 'loading', 'loading'])
+    expect(session.getSnapshot()).toMatchObject({ openState: 'open', openError: null })
+    expect(eventSeqs(session)).toEqual([10, 11, 12, 13, 14, 15])
+    await pushEvent(mock, ev.turnStart(SessionSeq(16), 4))
+    await vi.waitFor(() => { expect(eventSeqs(session).at(-1)).toBe(16) })
+  })
+
+  it('cancels an unavailable history subscription when it is disconnected', async ({ mock, start }) => {
+    const session = await sessionBench(mock, start, SID)
+    const attempted = Promise.withResolvers<undefined>()
+    mock.stream(FOLLOW, (_args, stream) => {
+      stream.fail(new RemoteError('gateway/service-unavailable', 'Session Controller is reloading', { endpoint: FOLLOW }))
+      attempted.resolve(undefined)
+    })
+    const opening = session.open()
+    await attempted.promise
+    await session.disconnect()
+    await opening
+    expect(session.getSnapshot()).toMatchObject({ openState: 'cold', openError: null })
+    expect(mock.log.requests(FOLLOW)).toHaveLength(1)
+  })
+
+  it('stops retrying when the Session Controller stays unavailable', async ({ mock, start }) => {
+    const session = await sessionBench(mock, start, SID)
+    mock.stream(FOLLOW, (_args, stream) => {
+      stream.fail(new RemoteError('gateway/service-unavailable', 'Session Controller is reloading', { endpoint: FOLLOW }))
+    })
+    await session.open()
+    expect(session.getSnapshot()).toMatchObject({
+      openState: 'error', openError: { code: 'gateway/service-unavailable' },
+    })
+    expect(mock.log.requests(FOLLOW)).toHaveLength(7)
+  }, 15_000)
+
   it('lands an error result in openState=error with the Remote failure kept', async ({ mock, start }) => {
     const session = await sessionBench(mock, start, SID)
     mock.stream(FOLLOW, followScript(err(new RemoteError('session/not-found', 'gone', { sessionId: SID }))))

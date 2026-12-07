@@ -4799,6 +4799,16 @@ describe('ChatView', () => {
     expect(lv.getByText('载入历史…')).toBeTruthy()
   })
 
+  it('explains temporary history unavailability without exposing the gateway message', () => {
+    const h = makeHarness({}, {
+      openState: 'error',
+      openError: { code: 'gateway/service-unavailable', message: 'active Service "sessionController" is unavailable' } as never,
+    })
+    const view = render(<h.ChatView {...h.props} />)
+    expect(view.getByText('暂时无法加载会话历史，请重新打开此会话。')).toBeTruthy()
+    expect(view.queryByText(/sessionController|gateway\/service-unavailable/)).toBeNull()
+  })
+
   it('renders command nodes as durable rows: settled text, error state, executing spinner, run-less soft-fall', () => {
     // Settled success: the bare command name is the title, the outcome text
     // the summary — neither the dispatched `/` nor its arguments reach the row
