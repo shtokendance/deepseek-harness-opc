@@ -1,6 +1,7 @@
 import { readInstallerLocales } from '../scripts/installer-locales.mjs'
 import { tmpdir } from 'node:os'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { Arch, Platform } from 'electron-builder'
 import { AppInfo, Packager } from 'app-builder-lib'
 import { expandMacro } from 'app-builder-lib/out/util/macroExpander.js'
@@ -18,6 +19,33 @@ vi.mock('node:fs/promises', async importOriginal => ({
 }))
 
 describe('installer preparation preserves application dependencies', () => {
+  it.each(['win32', 'darwin'] as const)('embeds the selected OPC defaults in the %s application manifest', async (platform) => {
+    const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
+    const directory = mkdtempSync(join(tmpdir(), 'opc-package-defaults-'))
+    try {
+      const env = { DSH_DESKTOP_APP_ID: 'com.example.installer', DSH_DESKTOP_UNSIGNED: '1',
+        DSH_DESKTOP_MANDATORY_UPDATE_TEST_ORIGIN: 'https://policy.example.com',
+        DSH_DESKTOP_MANDATORY_UPDATE_CONFIG: JSON.stringify({ allowedAuthOrigins: ['https://login.example.com'] }),
+        DSH_PACKAGING_CONFIG_DIR: directory, DSH_PACKAGING_PRESET: 'test' }
+      const build = (overrides: NodeJS.ProcessEnv = {}) => createElectronBuilderConfig({ ...env, ...overrides }, platform, 'x64')
+      expect(build().extraMetadata).not.toHaveProperty('workopcOpcDefaults')
+      mkdirSync(join(directory, 'presets'))
+      const path = join(directory, 'presets', 'test.opc-defaults.json')
+      const defaults = { platformBaseUrl: 'https://opc.example.com', workbenchName: '客户工作台', appDefaultPort: 9090 }
+      writeFileSync(path, JSON.stringify(defaults))
+      expect(build().extraMetadata).toHaveProperty('workopcOpcDefaults', defaults)
+      expect(() => build({ DSH_DESKTOP_OPC_DEFAULTS_FILE: join(directory, 'missing.json') })).toThrow(/OPC defaults/u)
+      writeFileSync(path, JSON.stringify({ ...defaults, dataHome: '/somewhere' }))
+      expect(() => build()).toThrow(/dataHome/u)
+      writeFileSync(path, JSON.stringify({ ...defaults, platformBaseUrl: 'https://opc.example.com/?key=value' }))
+      expect(() => build()).toThrow(/platformBaseUrl/u)
+      writeFileSync(path, JSON.stringify({ ...defaults, appDefaultPort: 65536 }))
+      expect(() => build()).toThrow(/appDefaultPort/u)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   it.each(['win32', 'darwin'] as const)('rejects a missing production policy before signing on %s', async (platform) => {
     const { createElectronBuilderConfig } = await import('../scripts/electron-builder-config.mjs')
     expect(() => createElectronBuilderConfig({ DSH_DESKTOP_APP_ID: 'com.example.installer',
