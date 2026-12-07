@@ -119,6 +119,16 @@ The macOS DMG and Windows EXE use the same optional OPC configuration. Pass `--o
 
 All three fields are optional. Packaging validates the file and embeds the defaults in the application. The plugin uses those defaults for settings absent on the computer. Values saved in `opc/platform-config.json` under the OPC data directory take precedence after reinstalling or updating WorkOPC or the plugin.
 
+For release builds, pass the version and configuration path to the local release scripts. The selected Git tag must include support for the option. The upload switches skip artifact upload while the scripts still prepare the Git release.
+
+```bash
+./scripts/release-local/build-mac-dmg.sh 0.2.16 --arch arm64 --opc-config "workopc-config/workopc-defaults.json" --no-upload
+```
+
+```bat
+scripts\release-local\build-win-exe.bat 0.2.16 -OpcConfig "workopc-config\workopc-defaults.json" -NoUpload
+```
+
 ## Windows Actions packaging
 
 For supervised runner startup and recovery, follow [Windows runner machine setup](../windows-signing/README.md#machine-setup).

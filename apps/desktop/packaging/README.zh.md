@@ -119,6 +119,16 @@ macOS DMG 和 Windows EXE 使用同一份可选的 OPC 配置。打包命令接�
 
 三个字段均可省略。打包会校验配置并将默认值写入应用包。首次启动或本机缺少某项设置时，插件读取安装包提供的值。覆盖安装、桌面自动更新和插件更新后，用户保存在 OPC 数据目录 `opc/platform-config.json` 中的值仍优先。
 
+使用本地发布脚本时，同时传入版本号和配置路径。该版本的 Git Tag 须包含此参数。以下命令跳过安装包上传，脚本仍会准备 Git 发布。
+
+```bash
+./scripts/release-local/build-mac-dmg.sh 0.2.16 --arch arm64 --opc-config "workopc-config/workopc-defaults.json" --no-upload
+```
+
+```bat
+scripts\release-local\build-win-exe.bat 0.2.16 -OpcConfig "workopc-config\workopc-defaults.json" -NoUpload
+```
+
 ## Windows Actions 打包
 
 runner 的受监督启动和恢复见 [Windows runner 机器准备](../windows-signing/README.zh.md#machine-setup)。
