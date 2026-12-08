@@ -28,7 +28,15 @@ diff --git a/lib/client.js b/lib/client.js
  			const unsubscribe = subscribeThemeSettings(() => {
  				if (disposed || !isThemeSubPluginEnabled()) return;
  				applyCurrentState();
-@@ -12728,7 +12736,7 @@
+@@ -8317,4 +8325,7 @@
+ html[data-platform="darwin"] body > [role="presentation"]:not(#root) {
+   -webkit-app-region: initial;
+ }
++html[data-platform="darwin"] body > [role="presentation"] > [data-shortcut-modal="settings"] {
++  -webkit-app-region: no-drag;
++}
+ `;
+@@ -12728,7 +12739,7 @@
  		* 始终常驻的入口；Claude Style 搜索是直接操作，放在面板导航前。
  		* 'dsh-claude-style.search' 源自 dsh-claude-style packages/client/src/features/search/search-trigger.ts (SEARCH_PANEL_ID)。
  		*/

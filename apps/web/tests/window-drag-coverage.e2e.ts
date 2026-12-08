@@ -28,7 +28,7 @@ import {
 } from '@deepseek-ai/dsh-client-web/src/window-drag/regions.ts'
 import { launchWebScaffold, watchConsole, type WebScaffold } from './scaffold.ts'
 import {
-  collectWindowSurface, connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, saveFailureShot,
+  collectWindowSurface, connectFreshWorkspace, expandOwningTurnProcess, newEnglishPage, openSettings, saveFailureShot,
   type CollectedWindowSurface,
 } from './support.ts'
 
@@ -820,6 +820,33 @@ describe('web e2e: macOS window drag coverage', () => {
       expect(tripwire.pageErrors).toEqual([])
     } finally {
       await page.close()
+    }
+  })
+
+  it('keeps the Codex UI settings back button clickable over the macOS sidebar drag row', async () => {
+    const codexUiDir = fileURLToPath(new URL('../../desktop-host/node_modules/@michengai/dsh-codex-ui/', import.meta.url))
+    const host = await launchWebScaffold({ profile: { packages: [{ dir: codexUiDir, enabled: true }] } })
+    try {
+      const { page } = await desktopPage('darwin', host)
+      try {
+        const before = await collectedRegions(page, INTERACTIVE_SELECTOR)
+        await openSettings(page, 'en')
+        const dialog = page.locator('[data-shortcut-modal="settings"]')
+        const back = dialog.getByRole('button', { name: 'Back to app', exact: true })
+        await back.waitFor()
+        await settled(page)
+        const button = (await back.boundingBox())!
+        const x = button.x + button.width / 2
+        const y = button.y + button.height / 2
+        expect(isDraggableAt(before, x, y)).toBe(true)
+        expect(isDraggableAt(await collectedRegions(page, INTERACTIVE_SELECTOR), x, y)).toBe(false)
+        await back.click()
+        await dialog.waitFor({ state: 'hidden' })
+      } finally {
+        await page.close()
+      }
+    } finally {
+      await host.close()
     }
   })
 
