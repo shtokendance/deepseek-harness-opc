@@ -76,6 +76,7 @@ interface SetupOptions {
   maxParallelSubCalls?: number
   runtime?: false | { language?: string }
   toolOrder?: string[]
+  directTools?: string[]
 }
 
 async function setup(options: SetupOptions = {}) {
@@ -87,6 +88,7 @@ async function setup(options: SetupOptions = {}) {
   const executor = options.mode === 'native' ? new NativeToolExecutor(ctx) : new PtcExecutor(ctx, {
     ...options.maxSubCallsPerMinute !== undefined ? { maxSubCallsPerMinute: options.maxSubCallsPerMinute } : {},
     ...options.maxParallelSubCalls !== undefined ? { maxParallelSubCalls: options.maxParallelSubCalls } : {},
+    ...options.directTools !== undefined ? { directTools: options.directTools } : {},
   })
   ctx.tools.setExecutor(executor)
   let runtime: FakeRuntime | undefined
@@ -3320,3 +3322,72 @@ it.each([
 function admittedMessages(assembly: import('@deepseek-ai/dsh-system-prompt').PromptAssembly) {
   return assembly.systemUpdates(false).map(update => update.message)
 }
+
+it('exposes configured directTools natively alongside run_code while keeping other tools inside the SDK', async () => {
+  const { ctx } = await setup({ directTools: ['compress', 'acp_status'] })
+  ctx.tools.register(defineContentToolFixture({
+    name: 'compress',
+    description: 'Compress context',
+    parameters: { content: { type: 'string' } },
+    execute: ({ content }) => Promise.resolve([{ type: 'text', text: `compressed:${String(content)}` }]),
+  }))
+  ctx.tools.register(defineContentToolFixture({
+    name: 'echo',
+    description: 'Echo input',
+    parameters: { text: { type: 'string' } },
+    execute: ({ text }) => Promise.resolve([{ type: 'text', text: String(text) }]),
+  }))
+
+  const assembly = await ctx.systemPrompt.assemble({})
+  const rendered = renderPrompt(assembly)
+  expect(assembly.tools.map(tool => tool.name).sort()).toEqual(['compress', RUN_CODE_NAME])
+  expect(rendered).toContain('Only `run_code`, `compress` can be called directly')
+  expect(rendered).toContain('echo')
+  expect(rendered).not.toContain('declare function compress')
+
+  const directCall = await ctx.tools.execute({
+    calls: [{
+      type: 'tool-call',
+      id: brandString<ToolCallId>('direct-compress'),
+      name: 'compress',
+      arguments: JSON.stringify({ content: 'm00001-m00010 summary' }),
+    }],
+    signal: testToolSignal,
+  })
+  expect(directCall.results[0]?.result).toMatchObject({
+    isError: false,
+    content: [{ type: 'text', text: 'compressed:m00001-m00010 summary' }],
+  })
+
+  const rejectedCall = await ctx.tools.execute({
+    calls: [{
+      type: 'tool-call',
+      id: brandString<ToolCallId>('direct-echo'),
+      name: 'echo',
+      arguments: JSON.stringify({ text: 'hello' }),
+    }],
+    signal: testToolSignal,
+  })
+  expect(rejectedCall.results[0]?.result).toMatchObject({
+    isError: true,
+    content: [{ type: 'text', text: expect.stringContaining('only `run_code` is callable directly') }],
+  })
+
+  await ctx.fiber.dispose()
+})
+
+it('keeps the standard PTC-only instruction when no configured directTools are visible', async () => {
+  const { ctx } = await setup({ directTools: ['compress'] })
+  ctx.tools.register(defineContentToolFixture({
+    name: 'echo',
+    description: 'Echo input',
+    parameters: { text: { type: 'string' } },
+    execute: ({ text }) => Promise.resolve([{ type: 'text', text: String(text) }]),
+  }))
+
+  const assembly = await ctx.systemPrompt.assemble({})
+  expect(assembly.tools.map(tool => tool.name)).toEqual([RUN_CODE_NAME])
+  expect(renderPrompt(assembly)).toContain(`\`${RUN_CODE_NAME}\` is the only tool you can call directly`)
+
+  await ctx.fiber.dispose()
+})

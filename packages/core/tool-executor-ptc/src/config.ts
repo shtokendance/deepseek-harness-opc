@@ -7,10 +7,12 @@ export interface Config {
   maxSubCallsPerMinute: number
   /** Maximum overlapping concurrency-safe program subcalls. */
   maxParallelSubCalls: number
+  directTools: string[]
 }
 
 /** Validated timeout-based call allowance and concurrency; parallelism of one makes subcalls serial. */
 export const Config: z<Partial<Config>, Config> = z.object({
   maxSubCallsPerMinute: z.natural().min(1).default(1024),
   maxParallelSubCalls: z.natural().min(1).default(10),
+  directTools: z.array(z.string()).default([]),
 })

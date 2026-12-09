@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { composeEntries, readProfilePatches, type Profile, type ProfileContext } from '@deepseek-ai/dsh-app-boot'
 import { expect, it, onTestFinished } from 'vitest'
-import { resolveWorkopcBundleDefaults, workopcBundleDefaults } from '../src/workopc-defaults.ts'
+import { applyDesktopRuntimeEnvDefaults, resolveWorkopcBundleDefaults, workopcBundleDefaults } from '../src/workopc-defaults.ts'
 
 it('applies the WorkOPC defaults to participating bundles and lets the user override them', () => {
   const dir = mkdtempSync(join(tmpdir(), 'workopc-defaults-'))
@@ -62,4 +62,27 @@ it('applies packaged OPC defaults without replacing other bundle fields or a use
   profile.patches = [{ id: 'opc-enterprise', config: { platformBaseUrl: 'https://user.example.com' } }]
   expect(config()).toEqual({ platformBaseUrl: 'https://user.example.com' })
   expect(resolveWorkopcBundleDefaults({ ...profile, layers: [] }, JSON.stringify(defaults))).toEqual(workopcBundleDefaults)
+})
+
+it('sets BILLION_CONTEXT_NODE to the desktop executable when unset or blank and preserves explicit overrides', () => {
+  const unset: NodeJS.ProcessEnv = {}
+  applyDesktopRuntimeEnvDefaults(unset, '/Applications/WorkOPC.app/Contents/MacOS/WorkOPC')
+  expect(unset).toEqual({
+    WORKOPC_DESKTOP_PROFILE: '1',
+    BILLION_CONTEXT_NODE: '/Applications/WorkOPC.app/Contents/MacOS/WorkOPC',
+  })
+
+  const blank: NodeJS.ProcessEnv = { BILLION_CONTEXT_NODE: '   ' }
+  applyDesktopRuntimeEnvDefaults(blank, 'C:\\Program Files\\WorkOPC\\WorkOPC.exe')
+  expect(blank).toEqual({
+    WORKOPC_DESKTOP_PROFILE: '1',
+    BILLION_CONTEXT_NODE: 'C:\\Program Files\\WorkOPC\\WorkOPC.exe',
+  })
+
+  const custom: NodeJS.ProcessEnv = { BILLION_CONTEXT_NODE: '/opt/homebrew/bin/node' }
+  applyDesktopRuntimeEnvDefaults(custom, '/Applications/WorkOPC.app/Contents/MacOS/WorkOPC')
+  expect(custom).toEqual({
+    WORKOPC_DESKTOP_PROFILE: '1',
+    BILLION_CONTEXT_NODE: '/opt/homebrew/bin/node',
+  })
 })

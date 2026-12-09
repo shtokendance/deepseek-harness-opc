@@ -51,3 +51,10 @@ export function resolveWorkopcBundleDefaults(profile: Profile, serialized: strin
   }
   return { ...workopcBundleDefaults, 'dsh-plugin-opc': [{ id: 'opc-enterprise', config }] }
 }
+
+export function applyDesktopRuntimeEnvDefaults(env: NodeJS.ProcessEnv, execPath: string): void {
+  env.WORKOPC_DESKTOP_PROFILE = '1'
+  if (env.BILLION_CONTEXT_NODE === undefined || env.BILLION_CONTEXT_NODE.trim() === '') {
+    env.BILLION_CONTEXT_NODE = execPath
+  }
+}
