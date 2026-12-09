@@ -18,32 +18,46 @@ export class PtcExecutor implements ToolExecutor {
   readonly sections: readonly ToolPromptSection[]
   private readonly pipeline: ToolExecutionPipeline
   private readonly config: Config
+  private readonly directTools: ReadonlySet<string>
   private ptcTransport: ToolDefinition | undefined
   private readonly calls: PtcCalls
 
   constructor(private readonly ctx: Context, config: Partial<Config> = {}, private readonly maxParallel: () => number = () => 10) {
     this.config = Config(config)
+    this.directTools = new Set(this.config.directTools)
     this.calls = new PtcCalls(ctx)
     const tools = ctx.tools
     this.sections = [
-      { name: 'tools:ptc-only', order: ctx.systemPrompt.getSectionOrder('PTC_ONLY'), text: PTC_ONLY_INSTRUCTION, interpolate: false },
+      { name: 'tools:ptc-only', order: ctx.systemPrompt.getSectionOrder('PTC_ONLY'), text: tools => this.renderPtcOnly(tools), interpolate: false },
       { name: 'tools:sdk', order: ctx.systemPrompt.getSectionOrder('TOOLS_SDK'), text: tools => this.renderSdk(tools), interpolate: false },
     ]
     this.pipeline = new ToolExecutionPipeline(ctx, {
       get: (name, scope, toolSet) => name === RUN_CODE_NAME ? this.requirePtcTransport() : tools.executable(name, scope, toolSet),
-      reject: (name, nested) => !nested && name !== RUN_CODE_NAME
+      reject: (name, nested) => !nested && name !== RUN_CODE_NAME && !this.directTools.has(name)
         ? new ToolNotFoundError(name, `only \`${RUN_CODE_NAME}\` is callable directly — call \`${name}\` from inside a \`${RUN_CODE_NAME}\` program instead`)
         : undefined,
     })
   }
 
-  describe(_tools: readonly ToolDefinition[]): ToolModelInput {
-    return { schemas: [projectToolSchema(this.requirePtcTransport(), false)], knownNames: [RUN_CODE_NAME] }
+  describe(tools: readonly ToolDefinition[]): ToolModelInput {
+    const direct = tools.filter(tool => this.directTools.has(tool.name))
+    return {
+      schemas: [projectToolSchema(this.requirePtcTransport(), false), ...direct.map(tool => projectToolSchema(tool, false))],
+      knownNames: [RUN_CODE_NAME, ...direct.map(tool => tool.name)],
+    }
+  }
+
+  private renderPtcOnly(tools: readonly ToolDefinition[]): string {
+    const directNames = tools.filter(tool => this.directTools.has(tool.name)).map(tool => tool.name)
+    if (directNames.length === 0) return PTC_ONLY_INSTRUCTION
+    const allowed = [RUN_CODE_NAME, ...directNames].map(name => `\`${name}\``).join(', ')
+    return `Only ${allowed} can be called directly — a tool call naming any other tool fails. Reach every tool the SDK declares below from inside a \`${RUN_CODE_NAME}\` program.`
   }
 
   private renderSdk(tools: readonly ToolDefinition[]): string {
     const runtime = requirePtcRuntime(this.ctx)
-    return renderToolsSdk(tools.map(definition => ({
+    const sdkTools = tools.filter(definition => !this.directTools.has(definition.name))
+    return renderToolsSdk(sdkTools.map(definition => ({
       ...projectToolSchema(definition, false),
       output: definition.output.schema,
     })), runtime.programFormat)

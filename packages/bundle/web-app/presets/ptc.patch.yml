@@ -129,6 +129,17 @@
               searchTimeoutMs: 60000
           - id: tool-executor-ptc
             name: '@deepseek-ai/dsh-tool-executor-ptc'
+            config:
+              directTools:
+                - compress
+                - decompress
+                - search_context
+                - acp_status
+                - acp_cache
+                - acp_retire
+                - acp_restore
+                - acp_rewrite
+                - absorb
           - id: present
             name: '@deepseek-ai/dsh-tool-present'
           - id: tool-office

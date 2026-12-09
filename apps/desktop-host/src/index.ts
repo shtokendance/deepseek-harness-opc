@@ -18,7 +18,7 @@ import { installPlatformSessionPublisher } from './platform-session.ts'
 import { installOperationDiagnostics } from './operation-diagnostics.ts'
 import { DesktopAuthenticationEnd, receiveDesktopSecret } from './authentication.ts'
 import * as DesktopAuthentication from '@deepseek-ai/dsh-host-authentication-desktop'
-import { resolveWorkopcBundleDefaults } from './workopc-defaults.ts'
+import { applyDesktopRuntimeEnvDefaults, resolveWorkopcBundleDefaults } from './workopc-defaults.ts'
 
 async function main(): Promise<void> {
   const runId = randomUUID() as PluginOperationRunId
@@ -40,7 +40,7 @@ async function main(): Promise<void> {
     if (process.connected) process.disconnect()
     return
   }
-  process.env.WORKOPC_DESKTOP_PROFILE = '1'
+  applyDesktopRuntimeEnvDefaults(process.env, process.execPath)
   const runtimeDir = process.argv[2] as string
   const projectDir = process.argv[3] as string
   // Set before the launch-environment snapshot and profile evaluation; empty means the payload sits beside the runtime directory.
