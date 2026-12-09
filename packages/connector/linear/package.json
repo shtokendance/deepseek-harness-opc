@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-linear",
   "description": "Linear plugin: Linear's hosted MCP server, authorized through the shared MCP manager",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"

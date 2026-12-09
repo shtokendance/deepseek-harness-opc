@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-wecom",
   "description": "WeCom plugin: the official wecom-cli with its skills, and authorization from the Plugins page",
-  "version": "0.2.17",
+  "version": "0.2.18",
   "icon": "./icon.svg",
   "publishConfig": {
     "access": "public"
