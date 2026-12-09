@@ -44,13 +44,13 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const plan = prepareRuntimePatches(project, repository)
   expect(plan.patches.map(entry => entry.spec).sort()).toEqual([
     '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.8',
-    'dsh-plugin-opc@0.1.85', 'node-pty@1.2.0-beta.15',
+    'dsh-plugin-opc@0.1.86', 'node-pty@1.2.0-beta.15',
   ])
   expect(yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8'))).toMatchObject({
     minimumReleaseAgeExclude: expect.arrayContaining([
       '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.8',
-      'billion-context@0.1.219', 'dsh-browser-cdp@1.27.8', 'dsh-connect-workbuddy@5.38.11',
-      'dsh-free-search@1.0.2', 'dsh-plugin-opc@0.1.85', 'dshmarket@1.87.1',
+      'billion-context@0.1.219', 'dsh-browser-cdp@1.27.9', 'dsh-connect-workbuddy@5.38.11',
+      'dsh-free-search@1.0.3', 'dsh-plugin-opc@0.1.86', 'dshmarket@1.87.1',
     ]),
   })
   expect(plan.workspaceOnly).toHaveLength(10)
