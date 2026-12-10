@@ -553,6 +553,27 @@ describe('Chat inject API', () => {
     }
   })
 
+  it('dispatches workopc:// links as a custom window event without opening browser or external window', async () => {
+    const b = await bench()
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+    const received: Array<{ url?: string; sessionId?: string }> = []
+    const onOpenLink = (event: Event) => {
+      received.push((event as CustomEvent<{ url?: string; sessionId?: string }>).detail)
+    }
+    window.addEventListener('workopc:open-link', onOpenLink)
+    try {
+      const { injected } = b.chatViewApi(b.rootReference)
+      injected.openExternalLink('workopc://knowledge?knowledge_id=k1&tenant=t1')
+      expect(open).not.toHaveBeenCalled()
+      expect(b.sidebarRight.openTab).not.toHaveBeenCalled()
+      expect(received).toEqual([{ url: 'workopc://knowledge?knowledge_id=k1&tenant=t1', sessionId: b.rootReference.sessionId }])
+    } finally {
+      window.removeEventListener('workopc:open-link', onOpenLink)
+      open.mockRestore()
+      await b.runtime.dispose()
+    }
+  })
+
   it('leaves skill preview injection to the skill reference owner', async () => {
     const b = await bench()
     try {

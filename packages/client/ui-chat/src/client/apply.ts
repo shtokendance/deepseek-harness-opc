@@ -298,6 +298,12 @@ export function apply(ctx: Context): void {
           },
           resolveFilePath: sessionFilePath(ctx, sessionId),
           openExternalLink: (url) => {
+            if (url.startsWith('workopc://')) {
+              if (typeof window !== 'undefined') {
+                window.dispatchEvent(new CustomEvent('workopc:open-link', { detail: { url, sessionId } }))
+              }
+              return
+            }
             if (linkOpening.getSnapshot() === 'sidebar' && ctx.get('sidebarRightTabs')?.get('browser') !== undefined) {
               ctx.sidebarRight.openTab('browser', { params: { url } })
             } else {
