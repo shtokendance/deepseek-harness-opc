@@ -1,7 +1,7 @@
 diff --git a/lib/index.js b/lib/index.js
 --- a/lib/index.js
 +++ b/lib/index.js
-@@ -8455,6 +8455,7 @@
+@@ -8475,6 +8475,7 @@
        provider,
        id: entry.id,
        name: entry.name || entry.id,
