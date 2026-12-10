@@ -605,13 +605,14 @@ function MarkdownAnchor({ href, glyph, children }: {
   readonly children: ReactNode[]
 }): ReactNode {
   const { openExternalLink, getTriggerProps } = useMarkdownDelegate()
-  const external = ['http:', 'https:'].includes(new URL(href).protocol)
+  const protocol = new URL(href).protocol
+  const external = protocol === 'http:' || protocol === 'https:' || protocol === 'workopc:'
   const open = external ? openExternalLink : undefined
   return (
     <a
       href={href}
       {...external ? getTriggerProps?.({ kind: 'url', url: href }) : {}}
-      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      {...(external && protocol !== 'workopc:' ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       onClick={open === undefined ? undefined : (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
         event.preventDefault()

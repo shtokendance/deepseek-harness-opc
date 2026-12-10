@@ -207,6 +207,20 @@ describe('MarkdownText', () => {
     expect(screen.getByRole('link', { name: 'mail' }).getAttribute('target')).toBeNull()
   })
 
+  it('delegates workopc:// links to openExternalLink without target="_blank"', () => {
+    const openExternalLink = vi.fn<(href: string) => void>()
+    render(
+      <MarkdownDelegateProvider openExternalLink={openExternalLink}>
+        <MarkdownText text={'[doc](workopc://knowledge?knowledge_id=k1&tenant=t1)'} />
+      </MarkdownDelegateProvider>,
+    )
+
+    const docLink = screen.getByRole('link', { name: 'doc' })
+    expect(docLink.getAttribute('target')).toBeNull()
+    expect(fireEvent.click(docLink)).toBe(false)
+    expect(openExternalLink).toHaveBeenCalledExactlyOnceWith('workopc://knowledge?knowledge_id=k1&tenant=t1')
+  })
+
   it('updates the delegated link handler while Markdown is streaming', () => {
     const first = vi.fn<(href: string) => void>()
     const second = vi.fn<(href: string) => void>()
