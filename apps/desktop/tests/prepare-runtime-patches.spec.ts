@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
 import { afterEach, expect, it } from 'vitest'
 import yaml from 'js-yaml'
@@ -43,14 +44,14 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const before = readFileSync(join(repository, 'pnpm-lock.yaml'))
   const plan = prepareRuntimePatches(project, repository)
   expect(plan.patches.map(entry => entry.spec).sort()).toEqual([
-    '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.8',
-    'dsh-plugin-opc@0.1.86', 'node-pty@1.2.0-beta.15',
+    '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.9',
+    'billion-context@0.1.219', 'dsh-plugin-opc@0.1.86', 'node-pty@1.2.0-beta.15',
   ])
   expect(yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8'))).toMatchObject({
     minimumReleaseAgeExclude: expect.arrayContaining([
-      '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.8',
-      'billion-context@0.1.219', 'dsh-browser-cdp@1.27.9', 'dsh-connect-workbuddy@5.38.11',
-      'dsh-free-search@1.0.3', 'dsh-plugin-opc@0.1.86', 'dshmarket@1.87.1',
+      '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.9',
+      'billion-context@0.1.219', 'dsh-browser-cdp@1.28.0', 'dsh-connect-workbuddy@5.38.13',
+      'dsh-free-search@1.0.5', 'dsh-plugin-opc@0.1.86', 'dshmarket@1.87.1',
     ]),
   })
   expect(plan.workspaceOnly).toHaveLength(10)
@@ -159,3 +160,28 @@ it.each([false, true])('pnpm applies runtime-only bytes and rejects an inapplica
   }
   expect(existsSync(join(source, 'node_modules'))).toBe(false)
 }, 45_000)
+
+it('parses line-format compress summaries containing nested content arrays and keeps truncated JSON array salvage working', async () => {
+  const repository = resolve(import.meta.dirname, '../../..')
+  const chunkUrl = pathToFileURL(join(repository, 'apps/desktop-host/node_modules/billion-context/dist/chunks/bili-GMQIBOHH.js')).href
+  const mod = await import(chunkUrl) as {
+    parseCompressArgs: (raw: string) => {
+      ranges: Array<{ startRef: string; endRef: string; summary: string }>
+      diagnostics: { kind: string }
+    }
+  }
+
+  const lineResult = mod.parseCompressArgs(JSON.stringify({
+    content: 'm00001-m00022 飞书项目能力盘点\n- MCP 返回 {"content": [{"text": "ok"}]}\n\nm00024-m00158 空间定位\n- 完成查询',
+  }))
+  expect(lineResult.diagnostics.kind).toBe('ok')
+  expect(lineResult.ranges).toHaveLength(2)
+  expect(lineResult.ranges[0]).toMatchObject({ startRef: 'm00001', endRef: 'm00022' })
+  expect(lineResult.ranges[1]).toMatchObject({ startRef: 'm00024', endRef: 'm00158' })
+
+  const salvagedResult = mod.parseCompressArgs(JSON.stringify({
+    content: '[{"startRef":"m00001","endRef":"m00022","summary":"ok"},{"startRef":"m00024',
+  }))
+  expect(salvagedResult.ranges).toHaveLength(1)
+  expect(salvagedResult.ranges[0]).toMatchObject({ startRef: 'm00001', endRef: 'm00022' })
+})
