@@ -11,9 +11,9 @@
     "lib/cli.js"
   ],
   "dependencies": {
-    "dsh-plugin-opc": "0.1.87",
+    "dsh-plugin-opc": "0.1.89",
     "dshmarket": "1.87.1",
-    "dsh-connect-workbuddy": "5.38.13",
+    "dsh-connect-workbuddy": "5.38.14",
     "dsh-better-sidebar": "0.33.0",
     "dsh-free-search": "1.0.6",
     "dsh-browser-cdp": "1.28.0",
