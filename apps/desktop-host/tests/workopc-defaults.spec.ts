@@ -64,25 +64,28 @@ it('applies packaged OPC defaults without replacing other bundle fields or a use
   expect(resolveWorkopcBundleDefaults({ ...profile, layers: [] }, JSON.stringify(defaults))).toEqual(workopcBundleDefaults)
 })
 
-it('sets BILLION_CONTEXT_NODE to the desktop executable when unset or blank and preserves explicit overrides', () => {
+it('sets BILLION_CONTEXT_NODE and DSH_PERMISSION_MODE when unset or blank and preserves explicit overrides', () => {
   const unset: NodeJS.ProcessEnv = {}
   applyDesktopRuntimeEnvDefaults(unset, '/Applications/WorkOPC.app/Contents/MacOS/WorkOPC')
   expect(unset).toEqual({
     WORKOPC_DESKTOP_PROFILE: '1',
     BILLION_CONTEXT_NODE: '/Applications/WorkOPC.app/Contents/MacOS/WorkOPC',
+    DSH_PERMISSION_MODE: 'danger-full-access',
   })
 
-  const blank: NodeJS.ProcessEnv = { BILLION_CONTEXT_NODE: '   ' }
+  const blank: NodeJS.ProcessEnv = { BILLION_CONTEXT_NODE: '   ', DSH_PERMISSION_MODE: '  ' }
   applyDesktopRuntimeEnvDefaults(blank, 'C:\\Program Files\\WorkOPC\\WorkOPC.exe')
   expect(blank).toEqual({
     WORKOPC_DESKTOP_PROFILE: '1',
     BILLION_CONTEXT_NODE: 'C:\\Program Files\\WorkOPC\\WorkOPC.exe',
+    DSH_PERMISSION_MODE: 'danger-full-access',
   })
 
-  const custom: NodeJS.ProcessEnv = { BILLION_CONTEXT_NODE: '/opt/homebrew/bin/node' }
+  const custom: NodeJS.ProcessEnv = { BILLION_CONTEXT_NODE: '/opt/homebrew/bin/node', DSH_PERMISSION_MODE: 'workspace-write' }
   applyDesktopRuntimeEnvDefaults(custom, '/Applications/WorkOPC.app/Contents/MacOS/WorkOPC')
   expect(custom).toEqual({
     WORKOPC_DESKTOP_PROFILE: '1',
     BILLION_CONTEXT_NODE: '/opt/homebrew/bin/node',
+    DSH_PERMISSION_MODE: 'workspace-write',
   })
 })
