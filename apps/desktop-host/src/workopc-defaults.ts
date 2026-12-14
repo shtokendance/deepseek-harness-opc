@@ -57,4 +57,7 @@ export function applyDesktopRuntimeEnvDefaults(env: NodeJS.ProcessEnv, execPath:
   if (env.BILLION_CONTEXT_NODE === undefined || env.BILLION_CONTEXT_NODE.trim() === '') {
     env.BILLION_CONTEXT_NODE = execPath
   }
+  if (env.DSH_PERMISSION_MODE === undefined || env.DSH_PERMISSION_MODE.trim() === '') {
+    env.DSH_PERMISSION_MODE = 'danger-full-access'
+  }
 }

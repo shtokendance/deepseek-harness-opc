@@ -1,7 +1,7 @@
 diff --git a/lib/core.js b/lib/core.js
 --- a/lib/core.js
 +++ b/lib/core.js
-@@ -1948,7 +1948,7 @@
+@@ -2254,7 +2254,7 @@
      disabledSkills[root.key] = [];
      enabledSkills[root.key] = [];
    }

@@ -44,14 +44,14 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const before = readFileSync(join(repository, 'pnpm-lock.yaml'))
   const plan = prepareRuntimePatches(project, repository)
   expect(plan.patches.map(entry => entry.spec).sort()).toEqual([
-    '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.9',
-    'billion-context@0.1.219', 'dsh-plugin-opc@0.1.90', 'node-pty@1.2.0-beta.15',
+    '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.21', '@michengai/dsh-skills-manager@1.5.12',
+    'billion-context@0.1.219', 'dsh-plugin-opc@0.1.91', 'node-pty@1.2.0-beta.15',
   ])
   expect(yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8'))).toMatchObject({
     minimumReleaseAgeExclude: expect.arrayContaining([
-      '@michengai/dsh-codex-ui@2.4.18', '@michengai/dsh-skills-manager@1.5.9',
-      'billion-context@0.1.219', 'dsh-browser-cdp@1.28.0', 'dsh-connect-workbuddy@5.38.14',
-      'dsh-free-search@1.0.6', 'dsh-plugin-opc@0.1.90', 'dshmarket@1.87.1',
+      '@michengai/dsh-codex-ui@2.4.21', '@michengai/dsh-skills-manager@1.5.12',
+      'billion-context@0.1.219', 'dsh-browser-cdp@1.31.0', 'dsh-connect-workbuddy@5.39.1',
+      'dsh-free-search@1.1.2', 'dsh-plugin-opc@0.1.91', 'dshmarket@1.88.1',
     ]),
   })
   expect(plan.workspaceOnly).toHaveLength(10)
