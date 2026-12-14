@@ -77,12 +77,34 @@ describe('desktop build paths', () => {
       .toContain(join('targets', 'win-x64', 'runtime', 'primary-runtime'))
   })
 
-  it('locates the extracted and assembled Linux executables and resources', () => {
-    const paths = desktopTargetBuildPaths('linux-x64')
-    expect(preparedElectronExecutable(paths.electron, 'linux')).toBe(join(paths.electron, 'electron'))
-    const unpacked = join(paths.unsignedArtifacts, 'linux-unpacked')
-    expect(unpackedDesktopPaths(paths.unsignedArtifacts, 'linux-x64')).toEqual({
-      executable: join(unpacked, 'deepseek-harness'), resources: join(unpacked, 'resources'),
+  it('locates the extracted and assembled executables and resources for every target', () => {
+    const linuxPaths = desktopTargetBuildPaths('linux-x64')
+    expect(preparedElectronExecutable(linuxPaths.electron, 'linux')).toBe(join(linuxPaths.electron, 'electron'))
+    const linuxUnpacked = join(linuxPaths.unsignedArtifacts, 'linux-unpacked')
+    expect(unpackedDesktopPaths(linuxPaths.unsignedArtifacts, 'linux-x64')).toEqual({
+      executable: join(linuxUnpacked, 'deepseek-harness'),
+      resources: join(linuxUnpacked, 'resources'),
+    })
+
+    const winPaths = desktopTargetBuildPaths('win-x64')
+    const winUnpacked = join(winPaths.unsignedArtifacts, 'win-unpacked')
+    expect(unpackedDesktopPaths(winPaths.unsignedArtifacts, 'win-x64')).toEqual({
+      executable: join(winUnpacked, 'WorkOPC.exe'),
+      resources: join(winUnpacked, 'resources'),
+    })
+
+    const macArmPaths = desktopTargetBuildPaths('mac-arm64')
+    const macArmContents = join(macArmPaths.unsignedArtifacts, 'mac-arm64', 'WorkOPC.app', 'Contents')
+    expect(unpackedDesktopPaths(macArmPaths.unsignedArtifacts, 'mac-arm64')).toEqual({
+      executable: join(macArmContents, 'MacOS', 'WorkOPC'),
+      resources: join(macArmContents, 'Resources'),
+    })
+
+    const macX64Paths = desktopTargetBuildPaths('mac-x64')
+    const macX64Contents = join(macX64Paths.unsignedArtifacts, 'mac', 'WorkOPC.app', 'Contents')
+    expect(unpackedDesktopPaths(macX64Paths.unsignedArtifacts, 'mac-x64')).toEqual({
+      executable: join(macX64Contents, 'MacOS', 'WorkOPC'),
+      resources: join(macX64Contents, 'Resources'),
     })
   })
 
