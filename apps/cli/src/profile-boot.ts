@@ -22,6 +22,7 @@ import {
   installFailLoud,
   loadProfile,
   reportSkippedBundles,
+  reportBundlePluginWarnings,
   PluginPackages,
   PROFILE_PATCH_FILENAME,
   resolveProfileDir,
@@ -232,6 +233,7 @@ async function composeProfile(
     profile,
   }
   const resolution = await createRuntimeResolution(resolutionOptions)
+  reportBundlePluginWarnings(NAME, resolution)
   return { profile, resolution, overlayPaths: patchFiles.map(file => resolve(file)) }
 }
 

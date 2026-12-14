@@ -2,12 +2,7 @@
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 
 /** Panel whose launcher always shows and never enters the customization list. */
-const FIXED_PANEL_ID = 'plugins'
-
-export function isFixedPanel(id: string): boolean {
-  return id === FIXED_PANEL_ID
-    || (id === 'opc-workbench' && (globalThis as { __WORKOPC_OWNED_LAUNCHER__?: boolean }).__WORKOPC_OWNED_LAUNCHER__ === true)
-}
+export const FIXED_PANEL_ID = 'plugins'
 
 const NO_PANELS: readonly string[] = []
 
@@ -33,7 +28,7 @@ export function createPanelPins(): PanelPins {
     unpinned: { getSnapshot: () => store.getSnapshot().unpinned, subscribe: listener => store.subscribe(listener) },
     setPinned: (id, pinned) => {
       const current = store.getSnapshot().unpinned
-      if (isFixedPanel(id) || pinned !== current.includes(id)) return
+      if (id === FIXED_PANEL_ID || pinned !== current.includes(id)) return
       store.set({ unpinned: pinned ? current.filter(entry => entry !== id) : [...current, id] })
     },
   }

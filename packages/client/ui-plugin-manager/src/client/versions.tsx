@@ -5,16 +5,17 @@
  * installation.
  */
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type {
   IncompatiblePlugin, PluginUpdateResult, PluginUpdateStep, PluginVersion, PluginVersionList, Registry, RegistryAttempt,
 } from '@deepseek-ai/dsh-api-remotes/client'
 import {
   Button, Checkbox, IconCheckOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular, IconCloseOutlineRegular,
   IconDownloadOutlineRegular, IconRefreshOutlineRegular, IconWarningOutlineRegular, Modal, StateDot, Tag, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import { installable, updateCandidate, type PackageView, type RestartReason, type UpdateSource, type UpdateState, type VersionCheck } from './manager-store.ts'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { failedChange, installable, pendingUpdateBuilds, updateCandidate, type PackageView, type RestartReason, type UpdateSource, type UpdateState, type VersionCheck } from './manager-store.ts'
 import { managementText, registryText, restartText, type Translate } from './presentation.ts'
+import { BuildApproval } from './BuildApproval.tsx'
 import css from './PluginManagerPage.module.css'
 
 /** The tone of a summary or outcome glyph. */
@@ -121,6 +122,12 @@ function summaryOf(
     }
 }
 
+/** How emphatically one version's update action is drawn: a plain release is the ordinary action, a superseded one is quieter. */
+function updateVariant(version: PluginVersion): 'outline' | 'ghost' {
+  if (version.deprecated === undefined && !version.prerelease) return 'outline'
+  return 'ghost'
+}
+
 /** One version row: its number and tags, why it cannot or should not be installed, its date, and its update action. */
 function VersionRow({ version, installed, t, busy, onUpdate }: {
   readonly version: PluginVersion | { readonly version: string; readonly installedRow: true }
@@ -129,6 +136,7 @@ function VersionRow({ version, installed, t, busy, onUpdate }: {
   readonly busy: boolean
   readonly onUpdate: (version: string) => void
 }): ReactNode {
+  const update = useCallback((): void => { onUpdate(version.version) }, [onUpdate, version.version])
   if ('installedRow' in version) {
     return (
       <li className={css.versionRow} data-plugin-version={version.version}>
@@ -160,11 +168,11 @@ function VersionRow({ version, installed, t, busy, onUpdate }: {
       <span className={css.versionAction}>
         {usable && version.version !== installed ? (
           <Button
-            variant={version.deprecated === undefined && !version.prerelease ? 'outline' : 'ghost'}
+            variant={updateVariant(version)}
             size="sm"
             disabled={busy}
             aria-label={t('versionsUpdateLabel', { version: version.version })}
-            onClick={() => { onUpdate(version.version) }}
+            onClick={update}
           >
             {t('update')}
           </Button>
@@ -260,6 +268,8 @@ export function VersionSection({ pkg, check, pendingRestart, t, busy, onEnsure, 
   readonly onUpdate: (version: string) => void
 }): ReactNode {
   const [open, setOpen] = useState(false)
+  const relaunch = desktopRelaunch()
+  const handleRelaunch = useCallback(() => { if (relaunch !== undefined) void relaunch() }, [relaunch])
   const { name } = pkg
   const listsVersions = pkg.update === 'registry'
   useEffect(() => { if (listsVersions) onEnsure(name) }, [name, listsVersions, onEnsure])
@@ -270,7 +280,6 @@ export function VersionSection({ pkg, check, pendingRestart, t, busy, onEnsure, 
   const listed = done?.list.status === 'listed' ? done.list : undefined
   const unfolds = summary.newer > 0 || (refused !== undefined && refused.attempts.length > 0)
   const expanded = open && unfolds
-  const relaunch = desktopRelaunch()
   const text = (
     <span className={css.versionSummaryText}>
       <span className={css.versionSummaryTitle}>{summary.title}</span>
@@ -304,7 +313,7 @@ export function VersionSection({ pkg, check, pendingRestart, t, busy, onEnsure, 
             {text}
             {pendingRestart !== undefined && relaunch !== undefined ? (
               <span className={css.versionSummaryEnd}>
-                <Button variant="outline" size="sm" onClick={() => { void relaunch() }}>{t('restartNow')}</Button>
+                <Button variant="outline" size="sm" onClick={handleRelaunch}>{t('restartNow')}</Button>
               </span>
             ) : refused === undefined ? null : (
               <span className={css.versionSummaryEnd}>
@@ -340,11 +349,6 @@ function stepLabel(step: PluginUpdateStep, update: UpdateState, t: Translate): s
   }
 }
 
-/** Whether a change result left its operation undone. */
-function failed(application: PluginUpdateResult['result']['application']): boolean {
-  return application === 'failed' || application === 'cancelled'
-}
-
 /** The steps in the order the Host runs them. */
 const STEP_ORDER: readonly PluginUpdateStep[] = ['checking', 'removing', 'installing', 'restoring']
 
@@ -365,8 +369,8 @@ function stepState(step: PluginUpdateStep, update: UpdateState, last: boolean): 
   switch (step) {
     case 'checking': return result.step === 'check' ? 'failed' : 'done'
     case 'removing': return result.step === 'remove' ? 'failed' : 'done'
-    case 'installing': return failed(result.result.application) ? 'failed' : 'done'
-    case 'restoring': return result.restore !== undefined && failed(result.restore.application) ? 'failed' : 'done'
+    case 'installing': return failedChange(result.result) ? 'failed' : 'done'
+    case 'restoring': return result.restore !== undefined && failedChange(result.restore) ? 'failed' : 'done'
   }
 }
 
@@ -387,7 +391,7 @@ function outcomeOf(update: UpdateState, title: string, t: Translate): Omit<Summa
   const reason = (change: PluginUpdateResult['result']): string => managementText({ code: 'operation-error', ...change.error, installing: true }, t)
   if (result.step === 'check') return { ...error, title: t('updateRefused', { version: update.to }), detail: reason(result.result) }
   if (result.step === 'remove') return { ...error, title: t('updateRemoveFailed', { version: update.from }), detail: reason(result.result) }
-  if (!failed(result.result.application)) {
+  if (!failedChange(result.result)) {
     return result.result.application === 'restart-required'
       ? { tone: 'warn', glyph: <IconWarningOutlineRegular size={14} />, title: t('updateRestart', { version: update.to }), detail: restartText('restartNotice', result.result.restartReason, t) }
       : { tone: 'success', glyph: <IconCheckOutlineRegular size={14} />, title: t('updateDone', { version: update.to }), detail: t('updateDoneDetail') }
@@ -396,7 +400,7 @@ function outcomeOf(update: UpdateState, title: string, t: Translate): Omit<Summa
   if (result.restore === undefined) {
     return { ...error, title: t('updateKept', { version: update.to }), detail: t('updateKeptDetail', { from: update.from, reason: reason(result.result) }) }
   }
-  return failed(result.restore.application)
+  return failedChange(result.restore)
     ? { ...error, title: t('updateBroken'), detail: t('updateBrokenDetail', { from: update.from, to: update.to, name: title }) }
     : {
       ...error, title: t('updateRestored', { version: update.from }),
@@ -409,7 +413,7 @@ function outcomeOf(update: UpdateState, title: string, t: Translate): Omit<Summa
 }
 
 /** The update dialog: confirmation, then the Host's steps, then the outcome. */
-export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput }: {
+export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput, onApproveBuilds }: {
   readonly update: UpdateState
   /** The package's display title. */
   readonly title: string
@@ -417,23 +421,31 @@ export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput 
   readonly onRun: () => void
   readonly onClose: () => void
   readonly onToggleOutput: () => void
+  /** Allow the target installation's pending build scripts and run the update again. */
+  readonly onApproveBuilds: () => void
 }): ReactNode {
   const running = update.phase === 'running'
   const steps = update.result === null ? update.steps : settledSteps(update.steps, update.result)
   const outcome = update.phase === 'done' ? outcomeOf(update, title, t) : undefined
   // The failed run's own output: the target's installation, else the removal or the reinstallation.
   const output = [update.result?.result, update.result?.restore]
-    .map(change => change !== undefined && failed(change.application) ? change.packageResult?.output : undefined)
+    .map(change => change !== undefined && failedChange(change) ? change.packageResult?.output : undefined)
     .find(text => text !== undefined && text !== '')
   const relaunch = desktopRelaunch()
+  const handleRelaunch = useCallback(() => { if (relaunch !== undefined) void relaunch() }, [relaunch])
   const needsRestart = outcome?.tone === 'warn' && update.result?.result.application === 'restart-required'
+  const pendingBuilds = pendingUpdateBuilds(update)
+  const target = update.phase === 'done' && update.result?.step === 'install' ? update.result.result : undefined
+  const approvedBuilds = target !== undefined && !failedChange(target) ? target.approvedBuilds ?? [] : []
+  const closeDialog = useCallback((): void => { if (!running) onClose() }, [onClose, running])
   return (
     <Modal
       open
-      onClose={() => { if (!running) onClose() }}
+      onClose={closeDialog}
       title={t('updateTitle', { name: title })}
       closeLabel={t('close')}
       className={css.updateDialog as string}
+      contentClassName={css.updateContent as string}
       footer={update.phase === 'confirm' ? (
         <>
           <Button variant="outline" onClick={onClose}>{t('cancel')}</Button>
@@ -443,10 +455,10 @@ export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput 
         ? <Button variant="outline" disabled>{t('updateRunning')}</Button>
         : needsRestart && relaunch !== undefined ? (
           <>
-            <Button variant="outline" onClick={onClose}>{t('updateFinish')}</Button>
-            <Button variant="primary" onClick={() => { void relaunch() }}>{t('restartNow')}</Button>
+            <Button variant="outline" onClick={closeDialog}>{t('updateFinish')}</Button>
+            <Button variant="primary" onClick={handleRelaunch}>{t('restartNow')}</Button>
           </>
-        ) : <Button variant="primary" onClick={onClose}>{t('updateFinish')}</Button>}
+        ) : <Button variant={pendingBuilds.length > 0 ? 'outline' : 'primary'} onClick={closeDialog}>{t('updateFinish')}</Button>}
     >
       <div className={css.updateBody} data-plugin-update={update.phase}>
         {update.phase === 'confirm' ? (
@@ -473,6 +485,10 @@ export function UpdateDialog({ update, title, t, onRun, onClose, onToggleOutput 
                 </span>
               </div>
             )}
+            {pendingBuilds.length > 0 ? <BuildApproval names={pendingBuilds} t={t} onApprove={onApproveBuilds} /> : null}
+            {approvedBuilds.length > 0
+              ? <p className={css.result} role="status">{t('installDoneApproved', { names: approvedBuilds.join(', ') })}</p>
+              : null}
             {output === undefined ? null : (
               <>
                 <button type="button" className={css.detailsToggle} aria-expanded={update.outputOpen} onClick={onToggleOutput}>

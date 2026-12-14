@@ -44,7 +44,7 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   const before = readFileSync(join(repository, 'pnpm-lock.yaml'))
   const plan = prepareRuntimePatches(project, repository)
   expect(plan.patches.map(entry => entry.spec).sort()).toEqual([
-    '@earendil-works/pi-ai@1.3.0', '@michengai/dsh-codex-ui@2.4.21', '@michengai/dsh-skills-manager@1.5.12',
+    '@earendil-works/pi-ai@1.9.0', '@michengai/dsh-codex-ui@2.4.21', '@michengai/dsh-skills-manager@1.5.12',
     'billion-context@0.1.219', 'dsh-plugin-opc@0.1.91', 'node-pty@1.2.0-beta.15',
   ])
   expect(yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8'))).toMatchObject({
@@ -59,7 +59,7 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   expect(plan.workspaceOnly).toContain('lexical')
   const settings = yaml.load(readFileSync(join(project, 'pnpm-workspace.yaml'), 'utf8')) as { overrides: Record<string, string> }
   expect(settings.overrides['@earendil-works/pi-ai']).toBeUndefined()
-  expect(settings.overrides['@earendil-works/pi-ai@^1.3.0']).toBe('1.3.0')
+  expect(settings.overrides['@earendil-works/pi-ai@^1.9.0']).toBe('1.9.0')
   expect(readFileSync(join(repository, 'pnpm-lock.yaml'))).toEqual(before)
   writeFileSync(join(project, 'pnpm-lock.yaml'), yaml.dump({
     patchedDependencies: Object.fromEntries(plan.patches.map(entry => [entry.spec, entry.hash])),
@@ -70,6 +70,16 @@ it('classifies the current workspace and shares only runtime patch bytes', () =>
   }))
   expect(() => { verifyRuntimePatches(project, plan) })
     .toThrow('workspace-only dependency entered the runtime: @botiverse/oar@0.67.0')
+  expect(plan.workspaceOnly).not.toContain('@earendil-works/pi-ai')
+  writeFileSync(join(project, 'pnpm-lock.yaml'), yaml.dump({
+    patchedDependencies: Object.fromEntries(plan.patches.map(entry => [entry.spec, entry.hash])),
+    packages: {
+      ...Object.fromEntries(plan.patches.map(entry => [entry.spec, {}])),
+      '@earendil-works/pi-ai@1.3.0': {},
+    },
+  }))
+  expect(() => { verifyRuntimePatches(project, plan) })
+    .toThrow('@earendil-works/pi-ai@1.3.0 has no matching patch')
 })
 
 it('does not infer version overrides from selected patches', () => {

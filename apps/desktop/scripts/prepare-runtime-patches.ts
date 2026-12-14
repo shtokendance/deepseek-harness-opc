@@ -19,6 +19,10 @@ export interface PreparedRuntimePatch {
 /** Selected bytes and dependencies excluded from the Desktop runtime. */
 export interface PreparedRuntimePatches {
   patches: PreparedRuntimePatch[]
+  /**
+   * Package names that must not enter the runtime at any version. A package
+   * also selected at another version is held to that version instead.
+   */
   workspaceOnly: string[]
 }
 
@@ -96,8 +100,10 @@ export function prepareRuntimePatches(
     patchedDependencies: Object.fromEntries(selected.map(entry => [entry.spec, entry.path])),
     allowUnusedPatches: false,
   }))
+  const selectedNames = new Set(selected.map(entry => entry.name))
   return { patches: selected.map(({ bytes: _bytes, ...entry }) => entry),
-    workspaceOnly: Object.entries(policy).filter(([, rule]) => rule.scope === 'workspace-only').map(([spec]) => patchIdentity(spec).name) }
+    workspaceOnly: Object.entries(policy).filter(([, rule]) => rule.scope === 'workspace-only')
+      .map(([spec]) => patchIdentity(spec).name).filter(name => !selectedNames.has(name)) }
 }
 
 /**
