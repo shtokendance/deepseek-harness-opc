@@ -143,6 +143,7 @@ patchedDependencies:
   '@michengai/dsh-skills-manager@1.5.12': patches/@michengai__dsh-skills-manager@1.5.12.patch
   'billion-context@0.1.219': patches/billion-context@0.1.219.patch
   'dsh-plugin-opc@0.1.91': patches/dsh-plugin-opc@0.1.91.patch
+  'dsh-univer-office@0.7.1': patches/dsh-univer-office@0.7.1.patch
   '@botiverse/oar@0.67.0': patches/@botiverse__oar@0.67.0.patch
   '@earendil-works/pi-ai@1.9.0': patches/@earendil-works__pi-ai@1.9.0.patch
   '@electron/osx-sign@1.3.3': patches/@electron__osx-sign@1.3.3.patch

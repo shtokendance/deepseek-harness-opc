@@ -12,6 +12,7 @@ export const DESKTOP_RUNTIME_PATCHES: Readonly<Record<string, DesktopRuntimePatc
   '@michengai/dsh-skills-manager@1.5.12': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
   'billion-context@0.1.219': { scope: 'shared', reason: 'Prevent truncated-JSON salvage from hijacking line-format compress summaries containing nested content arrays.' },
   'dsh-plugin-opc@0.1.91': { scope: 'shared', reason: 'Provide the WorkOPC Desktop defaults.' },
+  'dsh-univer-office@0.7.1': { scope: 'shared', reason: 'Allow bundled dsh-univer-office to run on WorkOPC 0.3.0.' },
   '@botiverse/oar@0.67.0': { scope: 'workspace-only', reason: 'Patched OAR adapters are embedded in the provider bundle.' },
   '@earendil-works/pi-ai@1.9.0': { scope: 'shared', reason: 'Runtime providers need Gemini tool-call signatures replayed over Chat Completions.' },
   '@electron/osx-sign@1.3.3': { scope: 'workspace-only', reason: 'Signing executes on the build host.' },
